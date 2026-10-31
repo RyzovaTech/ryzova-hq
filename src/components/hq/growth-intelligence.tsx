@@ -85,12 +85,12 @@ export function GrowthIntelligence({state,go}:{state:HQState;go:(p:string)=>void
    <FormField label="Product"><select className={inputClass} aria-label="Growth product filter" value={productFilter} onChange={e=>setProductFilter(e.target.value)}><option value="">All products (sum, not unique)</option>{state.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></FormField>
   </div>
   <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{([
-    ["Summed product MAU",totals.sumMAU],
+    ["Latest recorded MAU (sum)",totals.sumMAU],
     ["Summed paid users",totals.sumPaid],
     ["New registrations",totals.sumNew],
     ["Products with snapshots",totals.coveredProducts],
   ] as const).map(([label,val])=><Card className="p-5" key={label}><p className="text-[11px] text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{formatNumber(val)}</p></Card>)}</div>
-  <p className="mb-5 text-xs leading-relaxed text-muted-foreground">Product totals can include the same person more than once. {totals.retentionCoverage} products have recorded retention values and {totals.churnCoverage} have recorded churn; missing values are not zero.</p>
+  <p className="mb-5 text-xs leading-relaxed text-muted-foreground">Each scorecard uses the most recent snapshot on or before the selected month, which can be stale. Product totals can include the same person more than once. {totals.retentionCoverage} products have recorded retention values and {totals.churnCoverage} have recorded churn; missing values are not zero.</p>
   <Card className="p-5 sm:p-6"><CardTitle title="Growth trend" subtitle="Latest manually entered monthly snapshot per product, not summed duplicate snapshots on the same product/month."
    action={<select className={inputClass+" !w-auto"} aria-label="Growth chart metric" value={metric} onChange={e=>setMetric(e.target.value as ChartMetric)}>{possibleMetrics.map(m=><option key={m} value={m}>{m.replaceAll("_"," ")}</option>)}</select>}/>
    <div className="mt-5"><BIChart state={forChart} configuration={chart} height={280}/></div>
