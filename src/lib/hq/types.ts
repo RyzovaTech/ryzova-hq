@@ -330,8 +330,8 @@ export interface DashboardWidget {
 }
 
 export type ChartType = "line" | "bar" | "area" | "donut" | "stacked";
-export type ChartSource = "transactions" | "user_metrics" | "valuations";
-export type ChartMetric = "revenue" | "expenses" | "profit" | "cash_in" | "mau" | "total_users" | "paid_users" | "valuation";
+export type ChartSource = "transactions" | "user_metrics" | "valuations" | "recurring";
+export type ChartMetric = "revenue" | "expenses" | "profit" | "cash_in" | "mau" | "total_users" | "paid_users" | "new_registrations" | "retention" | "churn" | "valuation" | "mrr" | "arr";
 export type ChartDimension = "time" | "product" | "category" | "business_unit";
 export type ChartGrouping = "day" | "week" | "month" | "quarter" | "year";
 
