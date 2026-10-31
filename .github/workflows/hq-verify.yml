@@ -1,0 +1,25 @@
+name: HQ frontend verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/hq-founder-console-ui]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: TypeScript
+        run: bunx tsc --noEmit
+      - name: Unit tests
+        run: bun run test
+      - name: Production build
+        run: bun run build
