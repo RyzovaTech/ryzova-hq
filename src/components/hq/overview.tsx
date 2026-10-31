@@ -68,7 +68,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
                 <CartesianGrid stroke="currentColor" strokeOpacity={.085} vertical={false} />
                 <XAxis dataKey="label" tick={{fontSize:10,fill:"var(--muted-foreground)"}} tickLine={false} axisLine={false} minTickGap={25}/>
                 <YAxis tickFormatter={moneyTick} tick={{fontSize:10,fill:"var(--muted-foreground)"}} tickLine={false} axisLine={false} width={48}/>
-                <Tooltip formatter={(value)=>[Number(value ?? 0).toLocaleString("en-US",{maximumFractionDigits:0})+" "+state.ui.displayCurrency,""]} contentStyle={{backgroundColor:"#16243a",color:"#f4f6fa",border:"1px solid #30415a",borderRadius:14,fontSize:12}}/>
+                <Tooltip formatter={(value)=>Number(value ?? 0).toLocaleString("en-US",{maximumFractionDigits:0})+" "+state.ui.displayCurrency} contentStyle={{backgroundColor:"#16243a",color:"#f4f6fa",border:"1px solid #30415a",borderRadius:14,fontSize:12}}/>
                 <Area type="monotone" dataKey="revenue" stroke="#D7B677" strokeWidth={2.5} fill="url(#hqRev)" dot={false}/>
                 <Area type="monotone" dataKey="expenses" stroke="#79A5DA" strokeWidth={2} fill="url(#hqExp)" dot={false}/>
                 <Area type="monotone" dataKey="profit" stroke="#7DB5A2" strokeWidth={1.7} fill="none" strokeDasharray="5 5" dot={false}/>
