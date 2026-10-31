@@ -47,7 +47,7 @@ export function hydrateFromStorage() {
         const ids = new Set(ui.widgets.map((w) => w.id));
         for (const w of DEFAULT_WIDGETS) if (!ids.has(w.id)) ui.widgets.push(w);
         // Upgrade older browser-only demo states without erasing edits.
-        parsed.clients ??= [...new Map(parsed.projects.map((p) => [p.client.trim().toLowerCase(), {id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}])).values()];
+        parsed.clients ??= [...new Map(parsed.projects.map((p) => [p.client.trim().toLowerCase(), {id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}] as const)).values()];
         parsed.projects = parsed.projects.map(p => p.clientId ? p : { ...p, clientId: parsed.clients.find(c => c.name.trim().toLowerCase() === p.client.trim().toLowerCase())?.id });
         state = parsed;
         emit();
