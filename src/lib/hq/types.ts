@@ -333,7 +333,7 @@ export interface ChartConfiguration {
   chartType: ChartType;
   grouping: ChartGrouping;
   currency: CurrencyCode;
-  filters: { productId?: Id; businusUnitId?: Id; businessUnitId?: Id };
+  filters: { productId?: Id; businessUnitId?: Id; categoryId?: Id };
   onDashboard: boolean;
   createdAt: string;
 }
