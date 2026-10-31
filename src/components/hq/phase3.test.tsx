@@ -20,18 +20,18 @@ describe("Phase 3 product and Studio UI",()=>{
  it("supports Studio pipeline stage filters and status editors",()=>{
    render(<Studio state={sample()}/>);
    fireEvent.click(screen.getByRole("tab",{name:"Pipeline"}));
-   expect(screen.getByText("Leads")).toBeInTheDocument();
-   expect(screen.getByText("Delivery")).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:/Leads/})).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:/Delivery/})).toBeInTheDocument();
    expect(screen.getAllByLabelText(/Pipeline status /).length).toBeGreaterThan(0);
  });
  it("presents all five Product lifecycle board groups and status selectors",()=>{
    const state=sample();
    render(<ProductBoard state={state} ids={new Set(state.products.map(p=>p.id))} open={()=>{}}/>);
-   expect(screen.getByText("Ideas & Research")).toBeInTheDocument();
-   expect(screen.getByText("Build & Testing")).toBeInTheDocument();
-   expect(screen.getByText("Beta")).toBeInTheDocument();
-   expect(screen.getByText("Live")).toBeInTheDocument();
-   expect(screen.getByText("Paused / Archived")).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:"Ideas & Research"})).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:"Build & Testing"})).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:"Beta"})).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:"Live"})).toBeInTheDocument();
+   expect(screen.getByRole("heading",{name:"Paused / Archived"})).toBeInTheDocument();
    expect(screen.getAllByLabelText(/Change status of /).length).toBe(state.products.length);
  });
  it("shows product category management and prevents editing unrelated entries",()=>{
