@@ -100,7 +100,7 @@ export interface ImportResult {
 }
 
 /** Expected columns: date,type,description,amount,currency[,fx_rate,status,category] */
-export function csvToTransactions(state: HQState, text: string, rate: (code: string) => number): ImportResult {
+export function csvToTransactions(state: HQState, text: string, rate: (code: string, date: string) => number): ImportResult {
   const out: ImportResult = { valid: [], errors: [] };
   if (text.length > 1_000_000) {
     out.errors.push({ line: 1, message: "CSV is too large for the demo importer (1 MB limit)" });
@@ -130,7 +130,7 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     const currency = (val(r, "currency") || state.reportingCurrency).toUpperCase();
     const status = (val(r, "status") || "paid") as PaymentStatus;
     const fxText = val(r, "fx_rate");
-    const fxRate = currency === state.reportingCurrency ? 1 : fxText ? Number(fxText) : rate(currency);
+    const fxRate = currency === state.reportingCurrency ? 1 : fxText ? Number(fxText) : rate(currency, date);
     const rawReference = val(r, "reference");
     const reference = rawReference.toLowerCase();
     const accountName = val(r,"account").toLowerCase();
@@ -154,8 +154,12 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     if (!Number.isFinite(fxRate) || fxRate<=0 || fxRate>1_000_000 || !Number.isSafeInteger(convertMinor(amountMinor,fxRate))) {out.errors.push({line,message:"Missing or invalid FX rate"});return;}
     if (!STATUSES.includes(status)) {out.errors.push({line,message:"Unknown payment status"});return;}
     if (!exist(state.accounts,accountId) || !exist(state.businessUnits,businessUnitId)) {out.errors.push({line,message:"Unknown account or business unit"});return;}
+    if(accountName && !state.accounts.some(a=>a.name.toLowerCase()===accountName) && !val(r,"account_id")) {out.errors.push({line,message:"Unknown named account"});return;}
+    if(unitName && !state.businessUnits.some(b=>b.name.toLowerCase()===unitName) && !val(r,"business_unit_id")) {out.errors.push({line,message:"Unknown named business unit"});return;}
+    if (productName && !state.products.some(p=>p.name.toLowerCase()===productName) && !val(r,"product_id")) {out.errors.push({line,message:"Unknown named product"});return;}
     if (productId && !exist(state.products,productId)) {out.errors.push({line,message:"Unknown product"});return;}
     if (projectId && !exist(state.projects,projectId)) {out.errors.push({line,message:"Unknown Studio project"});return;}
+    if (categoryName && !state.categories.some(c=>c.name.toLowerCase()===categoryName) && !val(r,"category_id")) {out.errors.push({line,message:"Unknown named category"});return;}
     if (categoryId && !exist(state.categories,categoryId)) {out.errors.push({line,message:"Unknown category"});return;}
     if (!methods.includes(paymentMethod)) {out.errors.push({line,message:"Unknown payment method"});return;}
     if (type==="transfer" && (!toAccountId || !exist(state.accounts,toAccountId) || toAccountId===accountId)) {out.errors.push({line,message:"Transfer requires a different valid destination account"});return;}
