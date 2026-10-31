@@ -41,7 +41,7 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
     if(!Number.isFinite(fxRate)||fxRate<=0||fxRate>1_000_000){setError("Enter a valid positive exchange rate.");return;}
     if(!draft.description.trim()){setError("Description is required.");return;}
     if(draft.type==="transfer"&&(!draft.toAccountId||draft.toAccountId===draft.accountId)){setError("Choose a different receiving account for a transfer.");return;}
-    hq.saveTransaction({id:draft.id,createdAt:draft.createdAt,date:draft.date,type:draft.type,amountMinor,currency:draft.currency,fxRate:draft.currency===state.reportingCurrency?1:fxRate,businessUnitId:draft.businessUnitId,productId:draft.productId||undefined,projectId:draft.projectId||undefined,categoryId:draft.categoryId||undefined,paymentMethod:draft.paymentMethod,accountId:draft.accountId,toAccountId:draft.type==="transfer"?draft.toAccountId:undefined,description:draft.description.trim(),reference:draft.reference.trim()||undefined,notes:draft.notes.trim()||undefined,status:draft.status,tags:[]});
+    hq.saveTransaction({...(draft.id?{id:draft.id}:{}),...(draft.createdAt?{createdAt:draft.createdAt}:{}),date:draft.date,type:draft.type,amountMinor,currency:draft.currency,fxRate:draft.currency===state.reportingCurrency?1:fxRate,businessUnitId:draft.businessUnitId,productId:draft.productId||undefined,projectId:draft.projectId||undefined,categoryId:draft.categoryId||undefined,paymentMethod:draft.paymentMethod,accountId:draft.accountId,toAccountId:draft.type==="transfer"?draft.toAccountId:undefined,description:draft.description.trim(),reference:draft.reference.trim()||undefined,notes:draft.notes.trim()||undefined,status:draft.status,tags:[]});
     setDraft(null);setError("");
   };
   const addCategory=()=>{
