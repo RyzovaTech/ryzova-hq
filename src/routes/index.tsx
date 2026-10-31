@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import HQApp from "@/components/hq/app";
+import AuthGate from "@/components/hq/auth-gate";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -9,5 +9,5 @@ export const Route = createFileRoute("/")({
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
-  component: HQApp,
+  component: AuthGate,
 });
