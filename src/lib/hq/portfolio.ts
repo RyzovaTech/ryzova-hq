@@ -24,6 +24,15 @@ export function canDeleteClient(state:HQState,id:string):boolean {
   const client=state.clients.find(c=>c.id===id);
   return !!client && projectsForClient(state,client).length===0;
 }
+/** Only delete genuinely unused discovery records. Preserve contracted history. */
+export function canDeleteProject(state:HQState,id:string):boolean {
+  const project=state.projects.find(p=>p.id===id);
+  if(!project || !["lead","discussion","proposal"].includes(project.status)) return false;
+  return !state.transactions.some(t=>t.projectId===id)
+    && !state.recurring.some(r=>r.projectId===id)
+    && !state.milestones.some(m=>m.projectId===id)
+    && !state.tasks.some(t=>t.projectId===id);
+}
 export function canDeleteProductCategory(state:HQState,id:string):boolean {
   return !!state.productCategories.find(c=>c.id===id) && !state.products.some(p=>p.categoryId===id);
 }
