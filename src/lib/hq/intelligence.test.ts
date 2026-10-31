@@ -42,6 +42,8 @@ describe("Phase 4 BI accuracy & traceability",()=>{
   expect(validChart(state,config({chartType:"donut"}))).toMatch(/time/i);
   expect(validChart(state,config({source:"recurring",metric:"mrr",dimension:"time"}))).toMatch(/historical/i);
   expect(validChart(state,config({filters:{productId:"bad"}}))).toMatch(/Unknown product/i);
+  expect(validChart(state,config({source:"valuations",metric:"valuation",dimension:"time",filters:{productId:"p-epen"}}))).toMatch(/company-valuation/i);
+  expect(validChart(state,config({dateRange:"all",grouping:"day"}))).toMatch(/too large/i);
  });
  it("does not turn missing retention or churn into fake zeroes",()=>{
   const state=seed(),p=state.products[0]!;
@@ -62,6 +64,7 @@ describe("Phase 4 BI accuracy & traceability",()=>{
   expect(september?.value).toBe(130);
   const row=growthScore(state,"2026-10-31").find(x=>x.productId===p.id);
   expect(row?.mau).toBe(150);
+  expect(row?.mauChangePct).toBeCloseTo((150-130)/130*100,5);
   expect(growthTotals(state,"2026-10-31").coveredProducts).toBeGreaterThan(0);
  });
  it("keeps manually entered product estimates separate from company valuation",()=>{
