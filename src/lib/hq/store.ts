@@ -49,6 +49,12 @@ export function hydrateFromStorage() {
         // Upgrade older browser-only demo states without erasing edits.
         parsed.clients ??= [...new Map(parsed.projects.map((p) => [p.client.trim().toLowerCase(), {id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}] as const)).values()];
         parsed.projects = parsed.projects.map(p => p.clientId ? p : { ...p, clientId: parsed.clients.find(c => c.name.trim().toLowerCase() === p.client.trim().toLowerCase())?.id });
+        // Phase 5 additive migration: existing browser-only demo edits are retained.
+        // Do not silently mark any external provider as connected.
+        parsed.reminders ??= [];
+        parsed.automationRules ??= createSeed().automationRules;
+        parsed.operatingReviews ??= [];
+        parsed.integrationReferences ??= [];
         state = parsed;
         emit();
       }
@@ -124,6 +130,10 @@ const ENTITY_LABEL: Record<string, string> = {
   productCategories: "product category",
   businessUnits: "business unit",
   rates: "fx_rate",
+  reminders: "reminder",
+  automationRules: "in-app automation rule",
+  operatingReviews: "operating review",
+  integrationReferences: "manual integration reference",
   currencies: "currency",
 };
 
