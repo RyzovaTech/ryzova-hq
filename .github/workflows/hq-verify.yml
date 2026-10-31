@@ -11,13 +11,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
         with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
+          node-version: 24
+      - run: npm install --no-audit
       - name: TypeScript
-        run: bunx tsc --noEmit
+        run: npm run typecheck
       - name: Unit tests
-        run: bun run test
+        run: npm run test
       - name: Production build
-        run: bun run build
+        run: npm run build
