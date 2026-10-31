@@ -32,6 +32,22 @@ function persist() {
   }
 }
 
+/** Pure structural migration for version-3 local browser demo states. Never upgrades security. */
+export function migrateBrowserDemoState(parsed: HQState): HQState {
+  const clients = parsed.clients ?? [...new Map(parsed.projects.map(p=>
+    [p.client.trim().toLowerCase(),{id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}] as const
+  )).values()];
+  const projects=parsed.projects.map(p=>p.clientId?p:{
+    ...p,clientId:clients.find(c=>c.name.trim().toLowerCase()===p.client.trim().toLowerCase())?.id
+  });
+  return {...parsed,clients,projects,
+    reminders:parsed.reminders??[],
+    automationRules:parsed.automationRules??createSeed().automationRules,
+    operatingReviews:parsed.operatingReviews??[],
+    integrationReferences:parsed.integrationReferences??[],
+  };
+}
+
 export function hydrateFromStorage() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
@@ -46,16 +62,7 @@ export function hydrateFromStorage() {
         // ensure any newly added widgets exist
         const ids = new Set(ui.widgets.map((w) => w.id));
         for (const w of DEFAULT_WIDGETS) if (!ids.has(w.id)) ui.widgets.push(w);
-        // Upgrade older browser-only demo states without erasing edits.
-        parsed.clients ??= [...new Map(parsed.projects.map((p) => [p.client.trim().toLowerCase(), {id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}] as const)).values()];
-        parsed.projects = parsed.projects.map(p => p.clientId ? p : { ...p, clientId: parsed.clients.find(c => c.name.trim().toLowerCase() === p.client.trim().toLowerCase())?.id });
-        // Phase 5 additive migration: existing browser-only demo edits are retained.
-        // Do not silently mark any external provider as connected.
-        parsed.reminders ??= [];
-        parsed.automationRules ??= createSeed().automationRules;
-        parsed.operatingReviews ??= [];
-        parsed.integrationReferences ??= [];
-        state = parsed;
+        state = migrateBrowserDemoState(parsed);
         emit();
       }
     }
