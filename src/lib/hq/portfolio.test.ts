@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSeed } from "./seed";
 import { pnl, productFinancials, projectFinancials } from "./calc";
-import { canDeleteClient, canDeleteProductCategory, clientPerformance, linkedProjectClient, productPerformance, projectPerformance, projectsForClient, studioSummary, validDate, validWebsite } from "./portfolio";
+import { canDeleteClient, canDeleteProject, canDeleteProductCategory, clientPerformance, linkedProjectClient, productPerformance, projectPerformance, projectsForClient, studioSummary, validDate, validWebsite } from "./portfolio";
 import type { HQState, StudioClient, Transaction } from "./types";
 
 const seed=()=>createSeed("2026-10-31");
@@ -60,6 +60,20 @@ describe("Phase 3 portfolio",()=>{
   expect(s.all.expenses).toBe(pnl(studioRows).expenses);
   expect(s.outstanding).toBe(studioRows.filter(t=>t.type==="income"&&(t.status==="pending"||t.status==="overdue"))
    .reduce((acc,t)=>acc+t.reportingAmountMinor,0));
+ });
+ it("allows deletion only for unlinked discovery leads and never for delivered project history",()=>{
+  const state=seed();
+  const delivered=state.projects.find(p=>p.status==="maintenance")!;
+  expect(canDeleteProject(state,delivered.id)).toBe(false);
+  const potential=state.projects.find(p=>p.status==="lead")!;
+  const copy={...state,
+    transactions:state.transactions.filter(t=>t.projectId!==potential.id),
+    tasks:state.tasks.filter(t=>t.projectId!==potential.id),
+    recurring:state.recurring.filter(t=>t.projectId!==potential.id),
+    milestones:state.milestones.filter(t=>t.projectId!==potential.id)};
+  expect(canDeleteProject(copy,potential.id)).toBe(true);
+  const joined={...copy,tasks:[...copy.tasks,{id:"linked",title:"Test",status:"todo" as const,priority:"low" as const,kind:"task" as const,projectId:potential.id,createdAt:"2026-10-31T00:00:00Z"}]};
+  expect(canDeleteProject(joined,potential.id)).toBe(false);
  });
  it("tracks pending versus paid Studio payments without inflating earned revenue",()=>{
   const state=seed();
