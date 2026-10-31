@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDownCircle, ArrowUpCircle, Banknote, Download, Pencil, Plus, Receipt, Search, Trash2, Wallet, X } from "lucide-react";
 import type { HQState, Transaction, TransactionType, PaymentStatus } from "@/lib/hq/types";
 import { cashBalance, currentRate, expensesByCategory, pnl } from "@/lib/hq/calc";
@@ -23,7 +23,7 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
   const [showCategories,setShowCategories]=useState(false);
   const [confirmDelete,setConfirmDelete]=useState<string|null>(null);
   const [lastAdd,setLastAdd]=useState(0);
-  if (quickAdd>lastAdd) { setLastAdd(quickAdd); setDraft(fresh(state)); setError(""); closeQuickAdd(); }
+  useEffect(() => { if (quickAdd > lastAdd) { setLastAdd(quickAdd); setDraft(fresh(state)); setError(""); closeQuickAdd(); } }, [quickAdd, lastAdd, state, closeQuickAdd]);
 
   const range=state.ui.dateRange;
   const inRange=useMemo(()=>state.transactions.filter(t=>t.date>=range.from && t.date<=range.to),[state.transactions,range.from,range.to]);
