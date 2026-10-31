@@ -52,7 +52,7 @@ describe("Phase 5 — safe founder operations",()=>{
   const monday=isoWeekStart(asOf);
   expect(monday).toBe("2026-10-26");
   const record=newOperatingReview(s,monday,{wins:"Shipped demo",challenges:"No auth",nextFocus:"Review Phase 1"},"test-review","2026-10-31T12:00:00Z");
-  const source=pnl(s.transactions.filter(t=>t.date>=monday&&t.date<="2026-11-01"));
+  const source=pnl(s.transactions.filter(t=>t.date>=monday&&t.date<="2026-10-31"));
   expect(record.revenueMinor).toBe(source.revenue);
   expect(record.expensesMinor).toBe(source.expenses);
   expect(record.profitMinor).toBe(source.profit);
