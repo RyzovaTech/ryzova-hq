@@ -46,6 +46,8 @@ export function hydrateFromStorage() {
         // ensure any newly added widgets exist
         const ids = new Set(ui.widgets.map((w) => w.id));
         for (const w of DEFAULT_WIDGETS) if (!ids.has(w.id)) ui.widgets.push(w);
+        // Upgrade older browser-only demo states without erasing edits.
+        parsed.clients ??= [...new Map(parsed.projects.map((p) => [p.client.trim().toLowerCase(), {id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}])).values()];
         state = parsed;
         emit();
       }
@@ -104,6 +106,7 @@ const ENTITY_LABEL: Record<string, string> = {
   transactions: "transaction",
   products: "product",
   projects: "project",
+  clients: "client",
   tasks: "task",
   milestones: "milestone",
   valuations: "valuation",
