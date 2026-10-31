@@ -42,7 +42,13 @@ export function validChart(state:HQState,c:ChartConfiguration):string|null {
  if(c.filters.categoryId&&!state.categories.some(x=>x.id===c.filters.categoryId))return "Unknown category filter.";
  if((c.source==="user_metrics"||c.source==="valuations") && (c.dimension==="category"||c.dimension==="business_unit")) return "This data source supports time or product comparisons only.";
  if(c.source==="recurring" && (c.dimension==="time"||c.dimension==="category"))return "A current recurring forecast has no historical time series or category view.";
- if(c.source==="valuations"&&c.dimension==="product"&&c.filters.businessUnitId)return "Company valuation snapshots do not have business units.";
+ if(c.source==="valuations"&&c.filters.businessUnitId)return "Valuation snapshots do not have business units.";
+ if(c.source==="valuations"&&c.dimension==="time"&&c.filters.productId)return "Company-valuation history cannot use a product filter. Use product comparison instead.";
+ if(c.dimension==="time"&&c.grouping==="day"){
+  const range=referenceRange(state,c);
+  const days=(Date.parse(range.to+"T12:00:00Z")-Date.parse(range.from+"T12:00:00Z"))/86400000;
+  if(!Number.isFinite(days)||days>1900||days<0)return "This period is too large for daily grouping. Choose week or month.";
+ }
  if(c.source!=="transactions"&&c.filters.categoryId)return "Category filters only apply to ledger transactions.";
  if(c.source==="recurring"&&c.filters.categoryId)return "Category filters cannot be applied to this forecast.";
  if(c.dimension==="time"&&c.chartType==="donut")return "Use a line, bar or area chart for time trends.";
