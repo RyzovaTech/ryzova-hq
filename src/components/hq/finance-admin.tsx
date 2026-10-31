@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { todayISO } from "@/lib/hq/dates";
+import { convertMinor, formatMoney, parseAmountToMinor } from "@/lib/hq/money";
 import { currentRate, rateForDate } from "@/lib/hq/calc";
 import { hq, newId } from "@/lib/hq/store";
 import type { Category, CategoryKind, CurrencyRate, HQState } from "@/lib/hq/types";
@@ -56,6 +57,9 @@ export function ExchangeRateManager({state}:{state:HQState}) {
  const [editing,setEditing]=useState<RateDraft|null>(null);
  const [error,setError]=useState("");
  const [deleteId,setDeleteId]=useState<string|null>(null);
+ const [convertAmount,setConvertAmount]=useState("100");
+ const [convertDate,setConvertDate]=useState(todayISO());
+ const [convertDirection,setConvertDirection]=useState<"USD-LKR"|"LKR-USD">("USD-LKR");
  const currencies=state.currencies.map(c=>c.code);
  const begin=():RateDraft=>({base:state.reportingCurrency==="USD"?"LKR":"USD",quote:state.reportingCurrency,rate:"",rateDate:todayISO(),note:"Manual rate for demo reporting"});
  const submit=(e:FormEvent)=>{
@@ -75,11 +79,22 @@ export function ExchangeRateManager({state}:{state:HQState}) {
  const rates=[...state.rates].sort((a,b)=>b.rateDate.localeCompare(a.rateDate)).slice(0,50);
  const latestUSD=currentRate(state,"USD","LKR");
  const effective=rateForDate(state,"USD","LKR",todayISO());
+ const conversionBase=convertDirection==="USD-LKR"?"USD":"LKR";
+ const conversionQuote=convertDirection==="USD-LKR"?"LKR":"USD";
+ const conversionRate=rateForDate(state,conversionBase,conversionQuote,convertDate);
+ const sourceMinor=parseAmountToMinor(convertAmount);
+ const convertedMinor=sourceMinor!==null&&sourceMinor>=0&&conversionRate!==null&&Number.isSafeInteger(convertMinor(sourceMinor,conversionRate))?convertMinor(sourceMinor,conversionRate):null;
  return <Card className="p-5 sm:p-6">
    <CardTitle title="USD / LKR exchange-rate history" subtitle="Manual rates only. Each saved transaction retains its own historical conversion." action={<button className={buttonPrimary} onClick={()=>{setEditing(begin());setError("")}}><Plus size={14}/> Add rate</button>}/>
    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/20 bg-gold/[.05] p-4">
      <div><p className="text-xs font-medium">Latest recorded USD → LKR</p><p className="mt-1 text-2xl font-semibold text-gold">{Number(latestUSD).toFixed(4)} LKR</p></div>
      <p className="max-w-sm text-[11px] leading-relaxed text-muted-foreground">Reference rate applicable today: {effective?.toFixed(4)??"not available"}. Values are not live provider quotes. Past transaction conversions never change when rates are edited.</p>
+   </div>
+   <div className="mt-4 grid gap-3 rounded-xl border border-border/70 bg-background/40 p-4 md:grid-cols-3">
+     <FormField label="Conversion amount"><input className={inputClass} inputMode="decimal" aria-label="Currency conversion amount" value={convertAmount} onChange={e=>setConvertAmount(e.target.value)}/></FormField>
+     <FormField label="Direction"><select className={inputClass} value={convertDirection} onChange={e=>setConvertDirection(e.target.value as "USD-LKR"|"LKR-USD")}><option value="USD-LKR">USD → LKR</option><option value="LKR-USD">LKR → USD</option></select></FormField>
+     <FormField label="Historical rate date"><input className={inputClass} type="date" value={convertDate} onChange={e=>setConvertDate(e.target.value)}/></FormField>
+     <div className="md:col-span-3"><p className="text-[11px] text-muted-foreground">Rate: {conversionRate===null?"No recorded rate on or before this date":conversionRate.toLocaleString("en-US",{maximumFractionDigits:8})}</p><p className="mt-1 text-xl font-semibold text-gold">{convertedMinor===null?"—":formatMoney(convertedMinor,conversionQuote)}</p><p className="mt-1 text-[10px] text-muted-foreground">Reference-only demo conversion; not a live bank quote or money transfer.</p></div>
    </div>
    <div className="mt-4 max-h-80 overflow-auto rounded-xl border border-border/70">
      <table className="w-full min-w-[420px] text-left text-xs">
