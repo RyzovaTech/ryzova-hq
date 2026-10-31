@@ -29,7 +29,9 @@ export function GrowthIntelligence({state,go}:{state:HQState;go:(p:string)=>void
  const [draft,setDraft]=useState<MetricDraft|null>(null);
  const [error,setError]=useState("");
  const [deleteId,setDeleteId]=useState<string|null>(null);
- const cutoff=asOf+"-31"; // ISO sorts before next month; cannot include a future month from this string
+ const selectedYear=Number(asOf.slice(0,4));
+ const selectedMonth=Number(asOf.slice(5,7));
+ const cutoff=new Date(selectedYear,selectedMonth,0).getFullYear()+"-"+String(selectedMonth).padStart(2,"0")+"-"+String(new Date(selectedYear,selectedMonth,0).getDate()).padStart(2,"0");
  const scores=growthScore(state,cutoff).filter(x=>!productFilter||x.productId===productFilter);
  const totals=growthTotals(state,cutoff);
  const chart:ChartConfiguration=useMemo(()=>({
@@ -37,7 +39,7 @@ export function GrowthIntelligence({state,go}:{state:HQState;go:(p:string)=>void
    dateRange:"custom",currency:state.ui.displayCurrency,filters:{productId:productFilter||undefined},onDashboard:false,createdAt:"demo",
  }),[metric,productFilter,state.ui.displayCurrency]);
  // Global date range is used for custom charts. The month below controls "as of" scorecards.
- const forChart:HQState=useMemo(()=>({...state,ui:{...state.ui,dateRange:{preset:"custom",from:new Date(Number(asOf.slice(0,4))-1,Number(asOf.slice(5,7))-1,1).toISOString().slice(0,10),to:cutoff}}}),[state,asOf,cutoff]);
+ const forChart:HQState=useMemo(()=>({...state,ui:{...state.ui,dateRange:{preset:"custom",from:(selectedMonth===12?selectedYear:selectedYear-1)+"-"+String(selectedMonth===12?1:selectedMonth+1).padStart(2,"0")+"-01",to:cutoff}}}),[state,asOf,cutoff]);
  const visibleSnapshots=state.metrics.filter(m=>m.period==="monthly"&&m.date<=cutoff&&(!productFilter||m.productId===productFilter))
    .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,32);
  function openNew() {
