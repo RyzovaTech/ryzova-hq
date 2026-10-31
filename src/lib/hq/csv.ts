@@ -45,7 +45,7 @@ export function transactionsToRows(state: HQState, txs: Transaction[]) {
     account: acc(t.accountId),
     reference: t.reference ?? "",
     tags: t.tags.join("|"),
-    demo_data: "yes",
+    demo_data: isCloudMode() ? "no" : "yes",
   }));
 }
 
