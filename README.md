@@ -95,3 +95,21 @@ The `feature/phase2-financial-control` branch adds:
 2. End-to-end test validation and review of financial formulas, date handling and rate provenance.
 3. Reconcile invoices/expenses and chart totals to a credible financial source before using HQ to make legal/accounting decisions.
 4. Keep `ryzova-hq.vercel.app` protected for demo use; do not publish sensitive information.
+
+
+### Phase 3 — Products & Studio (feature code committed, verification pending)
+
+**Source of truth:** [Phase 3 developer documentation](docs/PHASE3_PRODUCTS_STUDIO.md).
+
+- Product cards + status board, product create/edit, statuses, archive/restore, categories, versions, progress, external links and local activity history.
+- Product-linked development tasks, roadmap milestones, per-product transaction ledger and financial metrics derived once from the shared HQ ledger.
+- Studio client directory (create/edit/delete unused clients) with contact details, optional website and linked projects.
+- Studio project CRUD, development/delivery pipeline, contract/maintenance forecasts, outstanding invoices, paid cash, costs, margins and project progress.
+- Studio-linked tasks and milestones, per-client finances, project income/expense/refund records with frozen historical FX and CSV export.
+- Backward-compatible browser demo migration for previously saved Studio projects with string client names.
+- Pure selectors and UI smoke tests protect client links, contract-vs-revenue semantics, no double counting, non-destructive archiving, and safe deletion.
+- The project status and product lifecycle are manually maintained by the founder; no remote GitHub/Vercel or payment-provider integrations are connected in Phase 3.
+
+**Single-merge instruction:** Phase 3 changes are on the SAME Draft PR #3 as Phase 2. Do not merge it with `main` yet. Phase 1 secure foundation PR #2 still needs to be integrated and verified, and later phases will be assembled into a combined integration branch. Only perform the final single merge after all agreed work, typecheck/tests/build/security acceptance, and explicit founder approval.
+
+**Verification:** New code and tests are committed, but automated `tsc`, Vitest, build and functional preview are **not yet verified** because current GitHub Actions jobs fail before executing steps and Vercel deployment requests hit daily quota. These are release blockers, not passed checks. The current public-facing `ryzova-hq.vercel.app` preview does **not** include Phase 2/3 unmerged changes.
