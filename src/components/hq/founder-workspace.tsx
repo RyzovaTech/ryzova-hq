@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Activity, AlarmClock, AlertTriangle, ArrowUpRight, BookOpen, Check, ClipboardList, Download, ExternalLink, Link2, Pencil, Plus, RefreshCw, Save, Settings2, ShieldAlert, Trash2, X } from "lucide-react";
 import { addDays } from "date-fns";
 import { hq, newId } from "@/lib/hq/store";
@@ -175,7 +175,8 @@ export function FounderWorkspace({state,go}:{state:HQState;go:(p:string)=>void})
    </Card>
   </>}
   {tab==="reviews"&&<>
-   <Card className="p-5 sm:p-6"><CardTitle title="Weekly operating review" subtitle="Capture what happened, the biggest risk and next week's focus. Figures freeze at save time."/>
+   <Card className="p-5 sm:p-6"><CardTitle title="Weekly operating review" subtitle="Capture what happened, the biggest risk and next week's focus. Figures freeze at save time."
+    action={<button className={buttonSecondary+" !h-9 !text-xs"} onClick={()=>downloadCSV("ryzova-hq-weekly-reviews-demo.csv",state.operatingReviews.map(r=>({week:r.weekStart,wins:r.wins,challenges:r.challenges,next_focus:r.nextFocus,revenue_minor:r.revenueMinor,expenses_minor:r.expensesMinor,profit_minor:r.profitMinor,completed_tasks:r.completedTasks,open_tasks:r.openTasks,saved_at:r.createdAt,source:"fictional demo snapshot"})))}><Download size={14}/> Export reviews</button>}/>
     <form onSubmit={saveReview} className="mt-5 grid gap-3"><FormField label="Week starts Monday"><input type="date" className={inputClass+" max-w-[235px]"} aria-label="Review week start" required value={week} onChange={e=>{const date=e.target.value;setWeek(date);setWins("");setChallenges("");setNextFocus("");resetError()}}/></FormField>
      {existingReview&&<p className="text-xs text-gold">A review exists for this week. Saving will update its notes and refresh the frozen metrics.</p>}
      <FormField label="Wins & measurable progress"><textarea className={inputClass+" !h-auto py-2"} rows={3} maxLength={4000} value={wins} onChange={e=>setWins(e.target.value)} placeholder="What shipped, improved, or closed?"/></FormField>
@@ -271,7 +272,7 @@ export function FounderWorkspace({state,go}:{state:HQState;go:(p:string)=>void})
  </div>;
 }
 
-function Editor({title,close,submit,error,children}:{title:string;close:()=>void;submit:(e:FormEvent)=>void;error:string;children:React.ReactNode}){
+function Editor({title,close,submit,error,children}:{title:string;close:()=>void;submit:(e:FormEvent)=>void;error:string;children:ReactNode}){
  return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#020B18]/85 p-4"><div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full max-w-xl overflow-auto rounded-[24px] border border-border bg-card p-5 sm:p-7">
   <div className="mb-5 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">{title}</h2><button onClick={close} aria-label={"Close "+title}><X size={18}/></button></div>
   <form onSubmit={submit} className="space-y-3">{children}{error&&<p role="alert" className="text-xs text-negative">{error}</p>}<div className="flex justify-end gap-2"><button className={buttonSecondary} type="button" onClick={close}>Cancel</button><button className={buttonPrimary} type="submit"><Save size={14}/> Save</button></div></form>
