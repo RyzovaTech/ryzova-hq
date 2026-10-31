@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BarChart3, Box, Check, ChevronRight, ExternalLink, FolderPlus, Globe2, Layers3, Pencil, Plus, Search, TrendingUp, Users, X } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, Tooltip, XAxis } from "recharts";
 import type { HQState, Product, ProductMetricSnapshot, ProductStatus } from "@/lib/hq/types";
@@ -13,10 +13,11 @@ type ProductDraft = { id?:string;createdAt?:string;name:string;tagline:string;de
 function draftFrom(p?:Product):ProductDraft { return p?{id:p.id,createdAt:p.createdAt,name:p.name,tagline:p.tagline,description:p.description,categoryId:p.categoryId,status:p.status,version:p.version,launchDate:p.launchDate??"",website:p.website??"",repository:p.repository??"",owner:p.owner,progress:String(p.progress),notes:p.notes}:{name:"",tagline:"",description:"",categoryId:"pc-productivity",status:"idea",version:"0.1.0",launchDate:"",website:"",repository:"",owner:"Ryzova",progress:"0",notes:""}; }
 const safeURL = (x:string) => !x || /^https:\/\/[^\s/]+/i.test(x);
 
-export function Products({state}:{state:HQState}) {
+export function Products({state,focusProductId}:{state:HQState;focusProductId?:string|null}) {
  const [search,setSearch]=useState("");const [filter,setFilter]=useState("all");const [selected,setSelected]=useState<string|null>(null);
  const [draft,setDraft]=useState<ProductDraft|null>(null);const [error,setError]=useState("");const [catName,setCatName]=useState("");const [metricsMode,setMetricsMode]=useState(false);
  const [metrics,setMetrics]=useState({date:todayISO(),totalUsers:"",mau:"",dau:"",wau:"",newRegistrations:"",paidUsers:"",freeUsers:""});
+ useEffect(()=>{if(focusProductId)setSelected(focusProductId)},[focusProductId]);
  const product=state.products.find(p=>p.id===selected);
  const list=useMemo(()=>state.products.filter(p=>(filter==="all"||p.status===filter||p.categoryId===filter)&&[p.name,p.description,p.tagline].join(" ").toLowerCase().includes(search.toLowerCase())),[state.products,filter,search]);
  const details=product?productFinancials(state,product.id,state.ui.dateRange):null;
