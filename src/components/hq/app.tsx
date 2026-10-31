@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Activity, ArrowRight, Bell, BookOpenText, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, CircleHelp, Gem, History, LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, ShieldAlert, Sun, UsersRound, WalletCards, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useHQ, hq, hydrateFromStorage } from "@/lib/hq/store";
+import { useHQ, hq, hydrateFromStorage, isCloudMode } from "@/lib/hq/store";
 import { alerts } from "@/lib/hq/calc";
 import { RANGE_LABELS, resolveRange } from "@/lib/hq/dates";
 import type { DateRangePreset } from "@/lib/hq/types";
