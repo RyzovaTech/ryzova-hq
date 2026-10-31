@@ -40,12 +40,12 @@ export function Products({state,focusProductId}:{state:HQState;focusProductId?:s
    hq.upsert("products",item);setSelected(item.id);setDraft(null);setError("");
  };
  const saveMetric=(event:FormEvent)=>{event.preventDefault();if(!product)return;
-   if(!validDate(metrics.date)){setError("Choose a valid metric snapshot date.");return;}
+   if(!validDate(metrics.date)||metrics.date>todayISO()){setError("Choose a valid past or current metric snapshot date.");return;}
    const keys=["totalUsers","mau","dau","wau","newRegistrations","paidUsers","freeUsers"] as const;
    const nums=Object.fromEntries(keys.map(k=>[k,Number(metrics[k])])) as Record<(typeof keys)[number],number>;
    if(keys.some(k=>!Number.isSafeInteger(nums[k])||nums[k]<0||nums[k]>1_000_000_000)){setError("User counts must be non-negative whole numbers.");return;}
    if(nums.dau>nums.wau||nums.wau>nums.mau||nums.mau>nums.totalUsers){setError("Metrics must satisfy DAU ≤ WAU ≤ MAU ≤ total users.");return;}
-   if(nums.paidUsers+nums.freeUsers>nums.totalUsers){setError("Paid and free users cannot exceed total registered users.");return;}
+   if(nums.paidUsers+nums.freeUsers>nums.totalUsers||nums.newRegistrations>nums.totalUsers){setError("Paid/free users and new registrations cannot exceed total registered users.");return;}
    const existing=state.metrics.find(m=>m.productId===product.id&&m.period==="monthly"&&m.date===metrics.date);
    const obj:ProductMetricSnapshot={id:existing?.id??newId("metric"),productId:product.id,date:metrics.date,period:"monthly",...nums,retentionPct:existing?.retentionPct,churnPct:existing?.churnPct,source:"manual"};
    hq.upsert("metrics",obj);setMetricsMode(false);setError("");
