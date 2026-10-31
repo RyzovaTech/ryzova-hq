@@ -32,7 +32,7 @@ export function ChartStudio({state}:{state:HQState}){
   const source=chartSourceFor(metric),allowed=dimensions[source]??["time"];
   setDraft(d=>d?{...d,source,metric,dimension:allowed.includes(d.dimension)?d.dimension:allowed[0]!,
    chartType:d.chartType==="donut"&&allowed[0]==="time"?"line":d.chartType,
-   filters:source==="transactions"||source==="recurring"||source==="user_metrics"?{productId:d.filters.productId}:{}}:d);
+   filters:source==="transactions"||source==="recurring"||source==="user_metrics"?{productId:d.filters.productId}:{},dateRange:source==="recurring"?"all":d.dateRange}:d);
  };
  const save=(e:FormEvent)=>{e.preventDefault();if(!draft)return;
   const message=validChart(state,draft);
@@ -53,7 +53,7 @@ export function ChartStudio({state}:{state:HQState}){
    <button className={buttonPrimary} onClick={()=>{setDraft(fresh(state));setEditing(false);setError("")}}><Plus size={15}/> Create chart</button>
   </div>
   <div className="grid gap-4 lg:grid-cols-2">{state.charts.map(c=><Card className="p-5" key={c.id}>
-    <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold">{c.name}</p><p className="mt-1 text-[11px] text-muted-foreground">{metricLabel(c.metric)} · {c.dimension.replaceAll("_"," ")} · {c.dateRange}</p></div>
+    <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold">{c.name}</p><p className="mt-1 text-[11px] text-muted-foreground">{metricLabel(c.metric)} · {c.dimension.replaceAll("_"," ")} · {c.source==="recurring"?"current forecast":c.dateRange}</p></div>
      <div className="flex items-center gap-1">
       <button className={"rounded-lg px-2 py-1.5 text-[10px] "+(c.onDashboard?"bg-gold/15 text-gold":"text-muted-foreground hover:text-gold")} onClick={()=>hq.upsert("charts",{...c,onDashboard:!c.onDashboard})} aria-label={(c.onDashboard?"Remove ":"Pin ")+c.name+" dashboard"} title={c.onDashboard?"Remove from overview":"Pin to overview"}><LayoutDashboard size={15}/></button>
       <button className="rounded-lg p-2 text-muted-foreground hover:text-gold" onClick={()=>{setDraft({...c});setEditing(true);setError("")}} aria-label={"Edit chart "+c.name}><Edit3 size={15}/></button>
@@ -73,7 +73,7 @@ export function ChartStudio({state}:{state:HQState}){
      <FormField label="Metric"><select aria-label="Chart metric" className={inputClass} value={draft.metric} onChange={e=>changeMetric(e.target.value as ChartMetric)}>{BI_METRIC_OPTIONS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></FormField>
      <FormField label="Compare by"><select className={inputClass} value={draft.dimension} onChange={e=>{const dimension=e.target.value as ChartDimension;setDraftField({dimension,chartType:dimension==="time"&&draft.chartType==="donut"?"line":draft.chartType,filters:draft.source==="valuations"&&dimension==="time"?{}:draft.filters})}}>{dimensions[draft.source]!.map(d=><option key={d} value={d}>{d.replaceAll("_"," ")}</option>)}</select></FormField>
      <FormField label="Chart style"><select className={inputClass} value={draft.chartType} onChange={e=>setDraftField({chartType:e.target.value as ChartType})}>{chartTypes.filter(t=>t!=="donut"||draft.dimension!=="time").map(t=><option key={t} value={t}>{t}</option>)}</select></FormField>
-     <FormField label="Date range"><select className={inputClass} value={draft.dateRange} onChange={e=>setDraftField({dateRange:e.target.value as DateRangePreset})}>{rangeOptions.map(r=><option key={r} value={r}>{r==="custom"?"Custom (top bar)":r}</option>)}</select></FormField>
+     <FormField label={draft.source==="recurring"?"Date range (not applicable to forecast)":"Date range"}><select disabled={draft.source==="recurring"} className={inputClass} value={draft.dateRange} onChange={e=>setDraftField({dateRange:e.target.value as DateRangePreset})}>{rangeOptions.map(r=><option key={r} value={r}>{r==="custom"?"Custom (top bar)":r}</option>)}</select></FormField>
      <FormField label="Time grouping"><select className={inputClass} disabled={draft.dimension!=="time"} value={draft.grouping} onChange={e=>setDraftField({grouping:e.target.value as ChartGrouping})}>{groupingOptions.map(g=><option key={g}>{g}</option>)}</select></FormField>
      {chartUnit(draft.metric)==="money"&&<FormField label="Currency"><select className={inputClass} value={draft.currency} onChange={e=>setDraftField({currency:e.target.value})}>{state.currencies.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</select></FormField>}
      {(draft.source!=="valuations"||draft.dimension==="product")&&<FormField label="Product filter"><select className={inputClass} value={draft.filters.productId??""} onChange={e=>setDraftField({filters:{...draft.filters,productId:e.target.value||undefined}})}><option value="">All products</option>{state.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></FormField>}
