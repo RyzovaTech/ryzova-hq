@@ -4,7 +4,7 @@ import type { HQState, Transaction, TransactionType, PaymentStatus } from "@/lib
 import { cashBalance, currentRate, expensesByCategory, pnl } from "@/lib/hq/calc";
 import { fmtDate, todayISO } from "@/lib/hq/dates";
 import { parseAmountToMinor, minorToInput, formatMoney } from "@/lib/hq/money";
-import { hq, newId } from "@/lib/hq/store";
+import { hq, isCloudMode, newId } from "@/lib/hq/store";
 import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { PAYMENT_METHODS, PAYMENT_STATUS, TX_TYPES } from "@/lib/hq/constants";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, MetricCard, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
