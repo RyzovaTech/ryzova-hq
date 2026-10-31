@@ -47,7 +47,7 @@ export function Products({state,focusProductId}:{state:HQState;focusProductId?:s
    if(nums.dau>nums.wau||nums.wau>nums.mau||nums.mau>nums.totalUsers){setError("Metrics must satisfy DAU ≤ WAU ≤ MAU ≤ total users.");return;}
    if(nums.paidUsers+nums.freeUsers>nums.totalUsers){setError("Paid and free users cannot exceed total registered users.");return;}
    const existing=state.metrics.find(m=>m.productId===product.id&&m.period==="monthly"&&m.date===metrics.date);
-   const obj:ProductMetricSnapshot={id:existing?.id??newId("metric"),productId:product.id,date:metrics.date,period:"monthly",...nums,source:"manual"};
+   const obj:ProductMetricSnapshot={id:existing?.id??newId("metric"),productId:product.id,date:metrics.date,period:"monthly",...nums,retentionPct:existing?.retentionPct,churnPct:existing?.churnPct,source:"manual"};
    hq.upsert("metrics",obj);setMetricsMode(false);setError("");
  };
  const saveCategory=()=>{const name=catName.trim();if(name&&!state.productCategories.some(c=>c.name.toLowerCase()===name.toLowerCase())){const id=newId("pc");hq.upsert("productCategories",{id,name});if(draft)setDraft({...draft,categoryId:id});}setCatName("");};
