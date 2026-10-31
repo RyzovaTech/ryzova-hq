@@ -53,6 +53,14 @@ If using npm instead, install dependencies with `npm install` (the project curre
 - MAU totals across products can double-count people.
 - Every prototype metric should be described as **DEMO**, never a live business claim.
 
+## Phase 1 secure cloud foundation (in progress)
+
+The new backend integration is implemented on the `phase1/secure-cloud-foundation` branch, but **it is not active until a separate HQ Supabase project is approved, provisioned and verified**. When both `VITE_HQ_SUPABASE_URL` and `VITE_HQ_SUPABASE_PUBLISHABLE_KEY` are absent, the original fictional demo remains the only mode.
+
+The proposed secure cloud setup enforces owner-only email/password sign-in, TOTP MFA, administrator-approved membership, row-level access permissions, an empty first-time cloud workspace (never imported from sample data), and revision-checked cross-device saves.
+
+**Read [Phase 1 setup and validation](docs/PHASE1_SECURE_FOUNDATION.md) before enabling cloud mode.** The SQL in `supabase/hq_phase1_schema.sql` belongs in a new dedicated Ryzova HQ database, not E-Pen.
+
 ## Security blockers before hq.ryzova.com
 
 1. Implement real authentication with invitation-only accounts and MFA. No fake login gate.

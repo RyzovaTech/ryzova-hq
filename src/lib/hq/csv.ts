@@ -1,4 +1,5 @@
 import type { HQState, Transaction, TransactionType, PaymentStatus } from "./types";
+import { isCloudMode } from "./store";
 import { convertMinor, minorToInput, parseAmountToMinor } from "./money";
 
 function esc(v: unknown): string {
@@ -44,7 +45,7 @@ export function transactionsToRows(state: HQState, txs: Transaction[]) {
     account: acc(t.accountId),
     reference: t.reference ?? "",
     tags: t.tags.join("|"),
-    demo_data: "yes",
+    demo_data: isCloudMode() ? "no" : "yes",
   }));
 }
 

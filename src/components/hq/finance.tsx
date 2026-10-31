@@ -4,7 +4,7 @@ import type { HQState, Transaction, TransactionType, PaymentStatus } from "@/lib
 import { cashBalance, currentRate, expensesByCategory, pnl } from "@/lib/hq/calc";
 import { fmtDate, todayISO } from "@/lib/hq/dates";
 import { parseAmountToMinor, minorToInput, formatMoney } from "@/lib/hq/money";
-import { hq, newId } from "@/lib/hq/store";
+import { hq, isCloudMode, newId } from "@/lib/hq/store";
 import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { PAYMENT_METHODS, PAYMENT_STATUS, TX_TYPES } from "@/lib/hq/constants";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, MetricCard, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
@@ -39,6 +39,7 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
     const fxRate=Number(draft.fxRate);
     if(amountMinor==null||amountMinor<=0||!Number.isSafeInteger(amountMinor)){setError("Enter a positive valid amount.");return;}
     if(!Number.isFinite(fxRate)||fxRate<=0||fxRate>1_000_000){setError("Enter a valid positive exchange rate.");return;}
+    if(isCloudMode() && draft.currency!==state.reportingCurrency && !state.rates.some(r=>r.base===draft.currency&&r.quote===state.reportingCurrency)){setError("Save a manual exchange rate in Settings before recording foreign-currency income or expenses.");return;}
     if(!draft.description.trim()){setError("Description is required.");return;}
     if(draft.type==="transfer"&&(!draft.toAccountId||draft.toAccountId===draft.accountId)){setError("Choose a different receiving account for a transfer.");return;}
     hq.saveTransaction({...(draft.id?{id:draft.id}:{}),...(draft.createdAt?{createdAt:draft.createdAt}:{}),date:draft.date,type:draft.type,amountMinor,currency:draft.currency,fxRate:draft.currency===state.reportingCurrency?1:fxRate,businessUnitId:draft.businessUnitId,productId:draft.productId||undefined,projectId:draft.projectId||undefined,categoryId:draft.categoryId||undefined,paymentMethod:draft.paymentMethod,accountId:draft.accountId,toAccountId:draft.type==="transfer"?draft.toAccountId:undefined,description:draft.description.trim(),reference:draft.reference.trim()||undefined,notes:draft.notes.trim()||undefined,status:draft.status,tags:[]});
@@ -95,9 +96,9 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
           <div className="grid gap-4 sm:grid-cols-2"><FormField label="Account"><select className={inputClass} value={draft.accountId} onChange={e=>update({accountId:e.target.value})}>{state.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></FormField><FormField label="Payment method"><select className={inputClass} value={draft.paymentMethod} onChange={e=>update({paymentMethod:e.target.value as Transaction["paymentMethod"]})}>{PAYMENT_METHODS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></FormField></div>
           {draft.type==="transfer"&&<FormField label="Receiving account"><select className={inputClass} value={draft.toAccountId} onChange={e=>update({toAccountId:e.target.value})}><option value="">Select destination</option>{state.accounts.filter(a=>a.id!==draft.accountId).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></FormField>}
           <div className="grid gap-4 sm:grid-cols-2"><FormField label="Reference (optional)"><input className={inputClass} value={draft.reference} onChange={e=>update({reference:e.target.value})}/></FormField><FormField label="Notes (optional)"><input className={inputClass} value={draft.notes} onChange={e=>update({notes:e.target.value})}/></FormField></div>
-          <p className="rounded-xl border border-gold/20 bg-gold/[.06] p-3 text-[11px] leading-relaxed text-muted-foreground">Demo only. Entries are saved in this browser's local storage, not an authenticated database. Don't enter real financial information. Exchange rates are manual samples.</p>
+          <p className="rounded-xl border border-gold/20 bg-gold/[.06] p-3 text-[11px] leading-relaxed text-muted-foreground">{isCloudMode()?"This record will be saved to the private cloud ledger. Review the amount, status and historical exchange rate.":"Demo only. Records remain in browser storage; do not enter real financial details."}</p>
           {error&&<p role="alert" className="text-xs text-negative">{error}</p>}
-          <div className="flex justify-end gap-2"><button type="button" onClick={()=>setDraft(null)} className={buttonSecondary}>Cancel</button><button type="submit" className={buttonPrimary}><Receipt size={15}/> Save demo entry</button></div>
+          <div className="flex justify-end gap-2"><button type="button" onClick={()=>setDraft(null)} className={buttonSecondary}>Cancel</button><button type="submit" className={buttonPrimary}><Receipt size={15}/> Save entry</button></div>
         </form>
       </div>
     </div>}
