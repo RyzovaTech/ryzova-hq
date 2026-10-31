@@ -148,3 +148,21 @@ The `feature/phase2-financial-control` branch adds:
 - Unit tests in `src/lib/hq/founder-ops.test.ts` and UI smoke coverage in `src/components/hq/phase5.test.tsx`.
 
 **Do not use for real business records:** HQ is still browser-local fictional demo data; server-side private auth, MFA, cloud sync, RLS and backups are pending integration. Automated typecheck/tests/build and Vercel preview remain **unverified** due to GitHub Actions job-start failures and Vercel HTTP 402 daily deployment quota. Draft PR #3 remains unmerged. The user requested ONE final merge only when all phases are complete, combined and validated, with explicit founder approval.
+
+
+### Phase 6 — Secure Cloud Integration and Production Hardening (source integrated; live verification blocked)
+
+**Detailed release/security guide:** [Phase 6 owner MFA, database policies, recovery plan and final QA](docs/PHASE6_SECURITY_RELEASE.md).
+
+- Phase 1 owner-only Supabase AuthGate (email/password + TOTP MFA), authorization and revision-checked cloud JSONB document adapter have been ported into **this same Draft PR #3**, retaining Finance, Products, Studio, BI and Founder Desk. The original PR #2 remains open/unmerged for historical review.
+- Application production builds **fail closed** when the dedicated HQ Supabase publishable configuration is missing/invalid; unlike development mode, production does not expose the fictional demo as a fallback.
+- Cloud workspace starts **empty**: no fictional transactions, clients, products, reminders, notes, valuations, metrics or integration references. Cloud edits never write the old demo `localStorage` key. RLS and owner/AAL2 checks are enforced in the SQL source and need independent deployment verification.
+- Two-device optimistic revision conflict UI and scheduled idle refresh are included in source; no silent last-writer-wins overwrite.
+- Dedicated Supabase schema files `supabase/hq_phase1_schema.sql` and `supabase/hq_phase6_hardening.sql` describe owner allowlist, AAL2 RLS, revision triggers and private append-only prior-version archive. **These SQL files have NOT been run on any live project.**
+- Basic HTTP security headers/noindex in `vercel.json`, extended cloud isolation tests and SQL audit script included.
+- `src/lib/hq/cloud-security.test.ts`, `src/lib/hq/cloud.test.ts`, `supabase/tests/hq_readonly_security_audit.sql`, and QA workflow provide planned test coverage; test execution is **not confirmed**.
+- Real GitHub/Vercel API monitoring, external notification jobs, automated backup validation and secret-backed server integrations **are not activated**.
+- Dependencies need a regenerated committed `bun.lock` and `--frozen-lockfile` restored in CI before final release. GitHub Actions is failing before running steps and Vercel has responded HTTP 402 daily deployment quota.
+- The dedicated HQ Supabase project, admin owner UID allowlisting, MFA tests, RLS identity matrix, cloud sync/restore drill and protected deployment remain required before processing confidential data or performing the user's **one approved final merge** to `main`.
+
+**Current label:** Phases 1–6 source integrated in Draft PR #3, **release readiness NO-GO pending deployment/security/build tests**.
