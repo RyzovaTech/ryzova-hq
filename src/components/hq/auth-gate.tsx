@@ -185,7 +185,7 @@ function CloudWorkspace({initial,userId,onSignOut}:{initial:CloudDoc;userId:stri
     const visible=()=>{if(document.visibilityState==="visible")void refresh()};
     document.addEventListener("visibilitychange",visible);
     return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);clearInterval(interval);document.removeEventListener("visibilitychange",visible);leaveCloudMode();};
-  },[initial,userId]);
+  },[userId]);
 
   const retry=()=>{setMessage("");if(dirty.current){void runRef.current()}else{setProgress("synced")}};
   const reload=async()=>{
