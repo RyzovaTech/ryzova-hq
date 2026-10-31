@@ -9,40 +9,22 @@ import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
 import { AreaChart, Area, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Studio } from "./studio";
+import { AnalyticsIntelligence, FounderDecisionReport } from "./insights-dashboard";
+import { GrowthIntelligence } from "./growth-intelligence";
+import { ValuationStudio } from "./valuation-studio";
 
 export type OtherPage = "studio"|"analytics"|"growth"|"valuations"|"operations"|"reports"|"activity"|"settings";
 export function OtherSection({page,state,go}:{page:OtherPage;state:HQState;go:(page:string)=>void}) {
  switch(page){
   case "studio": return <Studio state={state}/>;
-  case "analytics": return <AnalyticsSection state={state}/>;
-  case "growth": return <GrowthSection state={state} go={go}/>;
-  case "valuations": return <ValuationSection state={state}/>;
+  case "analytics": return <AnalyticsIntelligence state={state}/>;
+  case "growth": return <GrowthIntelligence state={state} go={go}/>;
+  case "valuations": return <ValuationStudio state={state}/>;
   case "operations": return <OperationsSection state={state}/>;
   case "reports": return <ReportsSection state={state}/>;
   case "activity": return <ActivitySection state={state}/>;
   case "settings": return <SettingsSection state={state}/>;
  }
-}
-function AnalyticsSection({state}:{state:HQState}) {
- const unit=byBusinessUnit(state,state.ui.dateRange); const data=unit.map(u=>({name:u.name.replace("Ryzova ",""),revenue:u.revenue/100,expenses:u.expenses/100}));
- const tx=pnl(state.transactions.filter(t=>t.date>=state.ui.dateRange.from&&t.date<=state.ui.dateRange.to));
- return <div><PageTitle eyebrow="Performance / Analytics" title="Measure what matters" subtitle="Business-unit comparisons sourced from the shared demo ledger. A custom chart builder is planned for the next wave."/>
- <Card className="p-6"><CardTitle title="Business-unit comparison" subtitle="Revenue vs recorded costs (LKR reporting amounts)"/><div className="mt-6 h-[310px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{left:-20}}><CartesianGrid strokeOpacity={.1} vertical={false}/><XAxis dataKey="name" tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><YAxis tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><Tooltip contentStyle={{background:"#142339",color:"#fff",border:"1px solid #344158",borderRadius:14}}/><Bar dataKey="revenue" name="Revenue" fill="#D7B677" radius={[6,6,0,0]}/><Bar dataKey="expenses" name="Expenses" fill="#79A5DA" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></Card>
- <div className="mt-4 grid gap-4 md:grid-cols-3">{[["Revenue",tx.revenue],["Expenses",tx.expenses],["Operating surplus",tx.profit]].map(([label,val])=><Card className="p-5" key={String(label)}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-3 text-2xl font-semibold">{displayMoney(state,Number(val),true)}</p></Card>)}</div>
- <p className="mt-4 text-xs text-muted-foreground">Charts are based on fictional entries; do not treat them as real company results.</p></div>;
-}
-function GrowthSection({state,go}:{state:HQState;go:(p:string)=>void}) {
- const users=activeUsers(state);const series=userSeries(state,"mau");
- return <div><PageTitle eyebrow="Growth / Users" title="People behind the numbers" subtitle="Product-level activity snapshots are manually recorded. The overall MAU sum may count the same person more than once."/>
- <div className="mb-4 grid gap-3 sm:grid-cols-2"><Card className="p-5"><p className="text-xs text-muted-foreground">Summed product MAU</p><p className="mt-2 text-3xl font-semibold">{formatNumber(users)}</p></Card><Card className="p-5"><p className="text-xs text-muted-foreground">Product metric snapshots</p><p className="mt-2 text-3xl font-semibold">{state.metrics.length}</p></Card></div>
- <Card className="p-6"><CardTitle title="Monthly product activity" subtitle="Aggregated demo MAU snapshots; overlapping users are not deduplicated"/><div className="mt-6 h-[250px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={series}><XAxis dataKey="label" tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><Tooltip/><Area type="monotone" dataKey="total" stroke="#D7B677" fill="#D7B677" fillOpacity={.13} strokeWidth={2}/></AreaChart></ResponsiveContainer></div></Card>
- <div className="mt-4 grid gap-3 md:grid-cols-2">{state.products.map(p=>{const m=latestMetric(state,p.id);return <button onClick={()=>go("products")} key={p.id} className="rounded-xl border border-border bg-card/70 p-4 text-left transition hover:border-gold/40"><div className="flex items-center justify-between gap-2"><p className="font-medium text-sm">{p.name}</p><ArrowUpRight size={15} className="text-gold"/></div><p className="mt-2 text-xs text-muted-foreground">MAU {formatNumber(m?.mau??0)} · Total users {formatNumber(m?.totalUsers??0)}</p></button>})}</div></div>;
-}
-function ValuationSection({state}:{state:HQState}) {
- const company=latestValuation(state,"company"); const all=[...state.valuations].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
- return <div><PageTitle eyebrow="Strategy / Valuation" title="What might Ryzova be worth?" subtitle="Track your estimates transparently. These figures are not independently verified market valuations."/>
- <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]"><Card className="bg-gradient-to-br from-gold/10 via-card to-card p-6"><p className="text-xs text-muted-foreground">Latest company estimate</p><p className="mt-3 text-3xl font-semibold tracking-tight">{company?displayMoney(state,company.reportingAmountMinor,true):"Not recorded"}</p><p className="mt-2 text-xs text-muted-foreground">{company?company.method+" · "+fmtDate(company.date):"Create a snapshot when ready"}</p></Card><Card className="p-6"><CardTitle title="Valuation principles" subtitle="Scenario calculations must show inputs and uncertainty"/><p className="mt-4 text-sm leading-relaxed text-muted-foreground">Revenue multiples, growth and risk assumptions can estimate a range. Company value is not the sum of every product's estimates, and this dashboard is not a valuation certificate.</p></Card></div>
- <Card className="mt-4 p-6"><CardTitle title="Recorded valuation history" subtitle="Source, method and dates kept for each estimate"/><div className="mt-5 divide-y divide-border/60">{all.map(v=><div key={v.id} className="flex flex-wrap justify-between gap-3 py-3"><div><p className="text-xs font-semibold capitalize">{v.subjectType}{v.subjectId?" / "+(state.products.find(p=>p.id===v.subjectId)?.name??v.subjectId):""}</p><p className="mt-1 text-[11px] text-muted-foreground">{v.method} · {fmtDate(v.date)} · {v.confidence} confidence</p></div><p className="text-sm font-semibold">{displayMoney(state,v.reportingAmountMinor,true)}</p></div>)}{!all.length&&<Empty title="No estimates" detail="Valuation snapshots can be added in the full valuations editor."/>}</div></Card></div>;
 }
 function OperationsSection({state}:{state:HQState}) {
  const [show,setShow]=useState(false);const [title,setTitle]=useState("");const [due,setDue]=useState(todayISO());
@@ -53,10 +35,8 @@ function OperationsSection({state}:{state:HQState}) {
  <Card className="mt-4 p-5"><CardTitle title="Upcoming milestones" subtitle="Across products and client projects"/><div className="mt-4 grid gap-3 md:grid-cols-2">{state.milestones.slice(0,8).map(m=><div key={m.id} className="flex justify-between gap-3 rounded-xl border border-border px-4 py-3 text-xs"><span>{m.title}</span><span className="whitespace-nowrap text-muted-foreground">{fmtDate(m.date)}</span></div>)}</div></Card></div>;
 }
 function ReportsSection({state}:{state:HQState}) {
- const yr=new Date().getFullYear();
- const monthly=Array.from({length:12},(_,i)=>{const key=`${yr}-${String(i+1).padStart(2,"0")}`;const v=pnl(state.transactions.filter(t=>t.date.startsWith(key)));return {month:key,revenue:v.revenue/100,expenses:v.expenses/100,profit:v.profit/100}});
- return <div><PageTitle eyebrow="Records / Reports" title="Clarity by the numbers" subtitle="Monthly/yearly reviews and exports. These are management views of sample records, not audited financial statements." action={<button onClick={()=>downloadCSV("ryzova-hq-demo-ledger.csv",transactionsToRows(state,state.transactions))} className={buttonPrimary}><Download size={15}/> Export all transactions</button>}/>
- <Card className="p-6"><CardTitle title={`${yr} monthly comparison`} subtitle="Recorded income and expenses in LKR"/><div className="mt-6 h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthly}><XAxis dataKey="month" tick={{fontSize:9,fill:"var(--muted-foreground)"}} axisLine={false}/><Tooltip/><Bar dataKey="revenue" fill="#D7B677" radius={[5,5,0,0]}/><Bar dataKey="expenses" fill="#79A5DA" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div></Card><p className="mt-4 text-xs text-muted-foreground">Historical series are calculated from the same single ledger used throughout HQ; no external bank integration is connected.</p></div>;
+ return <div><PageTitle eyebrow="Records / Reports" title="Company reports" subtitle="Readable founder summaries and exports. Records are fictional and not audited." action={<button onClick={()=>downloadCSV("ryzova-hq-demo-ledger.csv",transactionsToRows(state,state.transactions))} className={buttonPrimary}><Download size={15}/> Export all transactions</button>}/>
+ <FounderDecisionReport state={state}/></div>;
 }
 function ActivitySection({state}:{state:HQState}) {
  return <div><PageTitle eyebrow="History / Activity" title="Every action has context" subtitle="The demo store records local edits. The future production system needs a real server-side, tamper-resistant audit log."/>
