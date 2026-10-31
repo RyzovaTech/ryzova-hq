@@ -9,6 +9,7 @@ import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
 import { AreaChart, Area, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Studio } from "./studio";
+import { FounderWorkspace } from "./founder-workspace";
 import { AnalyticsIntelligence, FounderDecisionReport } from "./insights-dashboard";
 import { GrowthIntelligence } from "./growth-intelligence";
 import { ValuationStudio } from "./valuation-studio";
@@ -20,19 +21,11 @@ export function OtherSection({page,state,go}:{page:OtherPage;state:HQState;go:(p
   case "analytics": return <AnalyticsIntelligence state={state}/>;
   case "growth": return <GrowthIntelligence state={state} go={go}/>;
   case "valuations": return <ValuationStudio state={state}/>;
-  case "operations": return <OperationsSection state={state}/>;
+  case "operations": return <FounderWorkspace state={state} go={go}/>;
   case "reports": return <ReportsSection state={state}/>;
   case "activity": return <ActivitySection state={state}/>;
   case "settings": return <SettingsSection state={state}/>;
  }
-}
-function OperationsSection({state}:{state:HQState}) {
- const [show,setShow]=useState(false);const [title,setTitle]=useState("");const [due,setDue]=useState(todayISO());
- const makeTask=(e:FormEvent)=>{e.preventDefault();if(!title.trim())return;const task:Task={id:newId("task"),title:title.trim(),status:"todo",kind:"task",priority:"medium",dueDate:due,createdAt:new Date().toISOString()};hq.upsert("tasks",task);setTitle("");setShow(false)};
- return <div><PageTitle eyebrow="Execution / Operations" title="Make the important work visible" subtitle="Tasks, deadlines and product delivery priorities for a solo-founder workflow." action={<button onClick={()=>setShow(x=>!x)} className={buttonPrimary}><Plus size={15}/> Add task</button>}/>
- {show&&<form onSubmit={makeTask} className="mb-5 grid gap-3 rounded-2xl border border-gold/20 bg-card p-5 sm:grid-cols-[1fr_160px_auto]"><input className={inputClass} required placeholder="What needs doing?" value={title} onChange={e=>setTitle(e.target.value)}/><input aria-label="Due date" className={inputClass} type="date" value={due} onChange={e=>setDue(e.target.value)}/><button className={buttonPrimary}>Save task</button></form>}
- <div className="grid gap-4 lg:grid-cols-2">{(["todo","in_progress","blocked","done"] as TaskStatus[]).map(status=>{const tasks=state.tasks.filter(t=>t.status===status);return <Card key={status} className="p-5"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold capitalize">{status.replaceAll("_"," ")}</h2><Status value={status} label={String(tasks.length)}/></div><div className="mt-4 space-y-2">{tasks.slice(0,12).map(t=><div key={t.id} className="rounded-xl border border-border/70 bg-background/35 p-3.5"><p className="text-xs font-medium">{t.title}</p><div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-muted-foreground"><span>{fmtDate(t.dueDate)} · {t.priority}</span><select aria-label={`Status for ${t.title}`} className="max-w-[135px] rounded-md border border-border bg-card p-1 text-[10px]" value={t.status} onChange={e=>hq.upsert("tasks",{...t,status:e.target.value as TaskStatus})}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div></div>)}{!tasks.length&&<p className="py-5 text-center text-xs text-muted-foreground">Nothing here right now.</p>}</div></Card>})}</div>
- <Card className="mt-4 p-5"><CardTitle title="Upcoming milestones" subtitle="Across products and client projects"/><div className="mt-4 grid gap-3 md:grid-cols-2">{state.milestones.slice(0,8).map(m=><div key={m.id} className="flex justify-between gap-3 rounded-xl border border-border px-4 py-3 text-xs"><span>{m.title}</span><span className="whitespace-nowrap text-muted-foreground">{fmtDate(m.date)}</span></div>)}</div></Card></div>;
 }
 function ReportsSection({state}:{state:HQState}) {
  return <div><PageTitle eyebrow="Records / Reports" title="Company reports" subtitle="Readable founder summaries and exports. Records are fictional and not audited." action={<button onClick={()=>downloadCSV("ryzova-hq-demo-ledger.csv",transactionsToRows(state,state.transactions))} className={buttonPrimary}><Download size={15}/> Export all transactions</button>}/>
