@@ -247,6 +247,8 @@ export interface HQReminder {
   productId?: Id | undefined;
   projectId?: Id | undefined;
   snoozedUntil?: ISODate | undefined;
+  /** Provenance for a manually promoted rule result; prevents duplicate reminders. */
+  sourceKey?: string | undefined;
   createdAt: string;
 }
 
