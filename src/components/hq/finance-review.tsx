@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Download, Equal, TrendingUp } from "lucide-react";
+import { Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { financeReviewTotals, monthComparison, monthlyReview } from "@/lib/hq/finance-reports";
+import { financeReviewTotals, monthComparison, monthlyReview, reviewPeriod } from "@/lib/hq/finance-reports";
 import { pctChange } from "@/lib/hq/money";
-import { todayISO } from "@/lib/hq/dates";
+import { todayISO, toISO } from "@/lib/hq/dates";
 import { downloadCSV } from "@/lib/hq/csv";
 import type { HQState } from "@/lib/hq/types";
 import { Card, CardTitle, displayMoney, inputClass, buttonSecondary } from "./shared";
@@ -13,6 +13,10 @@ export function FinanceReview({state}:{state:HQState}) {
  const review=useMemo(()=>monthComparison(state,month),[state,month]);
  const history=useMemo(()=>monthlyReview(state,month,12),[state,month]);
  const accounts=useMemo(()=>financeReviewTotals(state,review.current.to),[state,review.current.to]);
+ const year=Number(month.slice(0,4));
+ const monthNumber=Number(month.slice(5,7));
+ const lastYearEnd=toISO(new Date(year-1,monthNumber,0));
+ const annual=useMemo(()=>({current:reviewPeriod(state,{from:year+"-01-01",to:review.current.to},year+" YTD"),lastYear:reviewPeriod(state,{from:(year-1)+"-01-01",to:lastYearEnd},(year-1)+" YTD")}),[state,year,lastYearEnd,review.current.to]);
  const display=(n:number)=>displayMoney(state,n,true);
  const chartData=history.map(x=>({month:x.label,revenue:x.revenue/100,expenses:x.expenses/100,profit:x.profit/100,cashIn:x.cashIn/100,cashOut:x.cashOut/100}));
  const diff=(now:number,old:number)=>{
@@ -47,6 +51,17 @@ export function FinanceReview({state}:{state:HQState}) {
        <p className="mt-1 text-[11px] text-muted-foreground">vs same month last year <span className="font-medium text-foreground">{diff(now,year)}</span></p>
      </Card>)}
    </div>
+   <Card className="p-5 sm:p-6">
+     <CardTitle title="Year-on-year · equal periods" subtitle={year+" Jan–"+month.slice(5,7)+" versus "+(year-1)+" Jan–"+month.slice(5,7)+" (matching month-end cutoffs)"}/>
+     <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+       {([
+         ["YTD revenue",annual.current.revenue,annual.lastYear.revenue],
+         ["YTD expenses",annual.current.expenses,annual.lastYear.expenses],
+         ["YTD profit",annual.current.profit,annual.lastYear.profit],
+         ["YTD net cash flow",annual.current.netCash,annual.lastYear.netCash],
+       ] as const).map(([name,now,prev])=><div className="rounded-xl border border-border/70 bg-background/30 p-3.5" key={name}><p className="text-[11px] text-muted-foreground">{name}</p><p className="mt-2 text-lg font-semibold">{display(now)}</p><p className="mt-2 text-[10px] text-muted-foreground">Previous year: {display(prev)} · Change {diff(now,prev)}</p></div>)}
+     </div>
+   </Card>
    <div className="grid gap-4 xl:grid-cols-2">
      <Card className="p-5 sm:p-6"><CardTitle title="12-month income statement trend" subtitle="Revenue, expenses and profit shown in LKR major units; includes unpaid records."/>
        <div className="mt-6 h-[260px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{top:5,right:5,bottom:5,left:-15}}>
