@@ -4,7 +4,7 @@ import type { HQState, Task, TaskStatus } from "@/lib/hq/types";
 import { activeUsers, budgetUsage, byBusinessUnit, latestMetric, latestValuation, mrr, pnl, projectFinancials, scenarioEstimate, userSeries } from "@/lib/hq/calc";
 import { fmtDate, todayISO } from "@/lib/hq/dates";
 import { formatNumber } from "@/lib/hq/money";
-import { hq, newId } from "@/lib/hq/store";
+import { hq, isCloudMode, newId } from "@/lib/hq/store";
 import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
 import { AreaChart, Area, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
