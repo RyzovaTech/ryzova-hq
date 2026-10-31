@@ -188,7 +188,16 @@ function CloudWorkspace({initial,userId,onSignOut}:{initial:CloudDoc;userId:stri
     return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);clearInterval(interval);document.removeEventListener("visibilitychange",visible);leaveCloudMode();};
   },[userId]);
 
-  const retry=()=>{setMessage("");if(dirty.current){void runRef.current()}else{setProgress("synced")}};
+  const retry=async()=>{
+    setMessage("");
+    if(dirty.current){void runRef.current();return;}
+    setProgress("saving");
+    try{
+      const latest=await readCloudDoc(userId);
+      if(latest.revision>revision.current){revision.current=latest.revision;replaceCloudState(latest.payload);}
+      setProgress("synced");
+    }catch(e){setProgress("offline");setMessage(e instanceof Error?e.message:"Cloud refresh failed.");}
+  };
   const reload=async()=>{
     const confirmed=window.confirm("Discard unsaved local edits and load the latest cloud document? This cannot be undone.");
     if(!confirmed)return;
@@ -200,13 +209,17 @@ function CloudWorkspace({initial,userId,onSignOut}:{initial:CloudDoc;userId:stri
     }catch(e){setProgress("offline");setMessage(e instanceof Error?e.message:"Could not reload the cloud document.");}
   };
 
+  const guardedSignOut=()=>{
+    if((dirty.current||writing.current)&&!window.confirm("There are unsaved changes that may be lost. Sign out anyway?"))return;
+    onSignOut();
+  };
   if(!initialized)return <div className="grid min-h-screen place-items-center bg-[#081423] text-sm text-[#D7B677]"><RefreshCw className="mr-3 inline animate-spin"/> Loading private HQ data...</div>;
   return <div className="relative">
     <div className="fixed bottom-4 right-4 z-[90] flex max-w-[310px] items-center gap-2 rounded-xl border border-border bg-card/95 px-3 py-2 text-[11px] shadow-xl backdrop-blur">
       {progress==="synced"?<CheckCircle2 size={15} className="text-positive"/>:progress==="offline"?<WifiOff size={15} className="text-negative"/>:<Cloud size={15} className="text-gold"/>}
       <span>{progress==="synced"?"Cloud synced":progress==="saving"?"Saving...":progress==="pending"?"Unsaved changes":progress==="conflict"?"Cloud conflict":"Sync interrupted"}</span>
       {progress==="offline"&&<button className="text-gold underline" onClick={retry}>Retry</button>}
-      <button className="ml-2 text-gold underline" onClick={onSignOut}>Sign out</button>
+      <button className="ml-2 text-gold underline" onClick={guardedSignOut}>Sign out</button>
     </div>
     <HQApp/>
     {(progress==="conflict"||progress==="offline")&&<div role="alertdialog" aria-modal="true" aria-labelledby="sync-alert" className="fixed inset-0 z-[95] grid place-items-center bg-[#020B18]/80 p-4"><div className="max-w-md rounded-2xl border border-gold/30 bg-card p-6 shadow-2xl"><ShieldAlert size={24} className="text-gold"/><h2 id="sync-alert" className="mt-3 text-lg font-semibold">{progress==="conflict"?"Changes detected on another device":"Cloud synchronization interrupted"}</h2><p className="mt-2 text-sm text-muted-foreground">{message||"We have stopped changes until the cloud document can be reconciled."}</p><div className="mt-5 flex flex-wrap gap-2"><button onClick={reload} className={buttonPrimary}>Reload latest cloud data</button>{progress==="offline"&&<button onClick={retry} className={buttonSecondary}>Retry upload</button>}</div></div></div>}
