@@ -100,8 +100,10 @@ export function founderDailyBrief(state:HQState,today:ISODate=todayISO()){
 export function newOperatingReview(state:HQState,weekStart:ISODate,notes:{wins:string;challenges:string;nextFocus:string},id:string,createdAt:string):HQOperatingReview{
  if(!dateValid(weekStart)||weekStart!==isoWeekStart(weekStart))throw new Error("Review must begin on a valid Monday");
  const end=toISO(addDays(parse(weekStart),6));
- // Snapshot only the selected calendar week's ledger entries. Never copy live demo figures into other periods.
- const txs=state.transactions.filter(t=>t.date>=weekStart&&t.date<=end);
+ // A retrospective saved today cannot include future-dated entries within this week.
+ const capturedOn=dateValid(createdAt.slice(0,10))?createdAt.slice(0,10):todayISO();
+ const cutoff=end<capturedOn?end:capturedOn;
+ const txs=state.transactions.filter(t=>t.date>=weekStart&&t.date<=cutoff);
  const numbers=pnl(txs);
  const tasks=state.tasks.filter(t=>t.dueDate&&t.dueDate>=weekStart&&t.dueDate<=end);
  return {id,weekStart,createdAt,wins:notes.wins.trim(),challenges:notes.challenges.trim(),nextFocus:notes.nextFocus.trim(),
