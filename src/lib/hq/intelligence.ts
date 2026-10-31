@@ -95,7 +95,7 @@ function latestMetricRows(state:HQState,c:ChartConfiguration):ProductMetricSnaps
  return [...latest.values()];
 }
 const emptyNote=(metric:ChartMetric)=>metric==="retention"||metric==="churn"
- ?"Only manually recorded percentages are shown. No cohort retention or churn is inferred from MAU."
+ ?"Only manually recorded percentages are shown; multi-product percentage trends use an unweighted mean of available snapshots. No cohort retention/churn is inferred from MAU."
  :"Summed per-product snapshots can double-count people who use multiple products.";
 
 export function buildChart(state:HQState,c:ChartConfiguration):BIPreview {
