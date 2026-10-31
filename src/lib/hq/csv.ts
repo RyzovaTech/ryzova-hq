@@ -1,4 +1,5 @@
 import type { HQState, Transaction, TransactionType, PaymentStatus } from "./types";
+import { isCloudMode } from "./store";
 import { convertMinor, minorToInput, parseAmountToMinor } from "./money";
 
 function esc(v: unknown): string {
