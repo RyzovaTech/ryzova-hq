@@ -401,6 +401,19 @@ export function createSeed(today: string = todayISO()): HQState {
       { id: "ms-6", title: "Educa first pilot school", date: plus(70), status: "planned", productId: "p-educa" },
       { id: "ms-7", title: "E-Pen 2.3 release", date: plus(-12), status: "done", productId: "p-epen" },
     ],
+    reminders: [
+      { id:"rem-demo-1", title:"Check demo overdue invoices", dueDate:plus(1), priority:"high", completed:false, details:"Fictional example — inspect pending receivables.", createdAt:nowIso },
+      { id:"rem-demo-2", title:"Review weekly founder priorities", dueDate:plus(3), priority:"medium", completed:false, details:"Local in-app reminder only.", createdAt:nowIso },
+    ],
+    automationRules: [
+      { id:"auto-tasks", kind:"task_due", title:"Tasks due soon", enabled:true, leadDays:3 },
+      { id:"auto-milestones", kind:"milestone_due", title:"Milestones approaching", enabled:true, leadDays:7 },
+      { id:"auto-invoices", kind:"invoice_overdue", title:"Recorded overdue invoices", enabled:true, leadDays:0 },
+      { id:"auto-budgets", kind:"budget_warning", title:"Monthly budget threshold", enabled:true, leadDays:0, thresholdPct:85 },
+      { id:"auto-review", kind:"weekly_review", title:"Weekly founder review", enabled:true, leadDays:0 },
+    ],
+    operatingReviews: [],
+    integrationReferences: [],
     goals: [
       { id: "gl-1", title: "Close Northfield proposal", period: "weekly", progress: 40 },
       { id: "gl-2", title: "Ship E-Pen sync fix", period: "weekly", progress: 70 },
