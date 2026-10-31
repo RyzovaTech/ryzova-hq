@@ -70,4 +70,25 @@ describe("Phase 2 — manual finance workflow", () => {
      expect(b.spent).toBe(expected);
    }
  });
+ it("rejects malformed quoted fields and unknown entity names", () => {
+   const db=state();
+   expect(csvToTransactions(db,'date,type,amount\n"2026-10-01,income,20',()=>1).errors[0]?.message).toMatch(/Malformed/i);
+   const imported=csvToTransactions(db,'date,type,amount,currency,account\n2026-10-01,expense,20,LKR,Not an actual account',()=>1);
+   expect(imported.errors[0]?.message).toMatch(/Unknown named account/i);
+ });
+
+ it("keeps linked Studio project, reference, notes and tags during CSV roundtrip",()=>{
+   const db=state();
+   const original=db.transactions.find(t=>Boolean(t.projectId)&&t.type==="income")!;
+   const exported=toCSV(transactionsToRows(db,[original]));
+   const without={...db,transactions:db.transactions.filter(t=>t.id!==original.id)};
+   const parsed=csvToTransactions(without,exported,()=>1);
+   expect(parsed.errors).toEqual([]);
+   expect(parsed.valid).toHaveLength(1);
+   expect(parsed.valid[0]?.projectId).toBe(original.projectId);
+   expect(parsed.valid[0]?.tags).toEqual(original.tags);
+   expect(parsed.valid[0]?.notes??"").toBe(original.notes??"");
+   expect(parsed.valid[0]?.reference).toBe(original.reference);
+ });
+
 });
