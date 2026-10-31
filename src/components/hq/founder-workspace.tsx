@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Activity, AlarmClock, AlertTriangle, ArrowUpRight, BookOpen, Check, ClipboardList, Download, ExternalLink, Link2, Pencil, Plus, RefreshCw, Save, Settings2, ShieldAlert, Trash2, X } from "lucide-react";
 import { addDays } from "date-fns";
-import { hq, newId } from "@/lib/hq/store";
+import { hq, isCloudMode, newId } from "@/lib/hq/store";
 import { fmtDate, parse, todayISO, toISO } from "@/lib/hq/dates";
 import { downloadCSV } from "@/lib/hq/csv";
 import { dateValid, dueReminders, founderDailyBrief, isoWeekStart, newOperatingReview, operationSignals, operationsCSVRows, validExternalReference } from "@/lib/hq/founder-ops";
@@ -102,7 +102,7 @@ export function FounderWorkspace({state,go}:{state:HQState;go:(p:string)=>void})
   hq.upsert("operatingReviews",snapshot);resetError();
  }
  function startReview(r:HQOperatingReview){setWeek(r.weekStart);setWins(r.wins);setChallenges(r.challenges);setNextFocus(r.nextFocus);resetError()}
- const warning="Demo-only operations. In-app rules evaluate when HQ is open; they never send email, push notifications or run background jobs.";
+ const warning=isCloudMode()?"Owner cloud workspace. In-app rules evaluate only while HQ is open; no email/push or background jobs.":"Fictional demo operations. Rules work only while HQ is open; no email, push or background jobs.";
  return <div>
   <PageTitle eyebrow="Founder / Operating system" title="Founder Desk" subtitle="Daily priorities, follow-ups, weekly decisions and clear integration readiness — without unnecessary complexity."
    action={<div className="flex flex-wrap gap-2"><button className={buttonSecondary} onClick={()=>downloadCSV("ryzova-hq-operations-demo.csv",operationsCSVRows(state))}><Download size={14}/> Export tasks</button><button className={buttonPrimary} onClick={()=>{setTab("tasks");setTaskDraft(freshTask());resetError()}}><Plus size={15}/> New task</button></div>}/>
@@ -182,10 +182,10 @@ export function FounderWorkspace({state,go}:{state:HQState;go:(p:string)=>void})
      <FormField label="Wins & measurable progress"><textarea className={inputClass+" !h-auto py-2"} rows={3} maxLength={4000} value={wins} onChange={e=>setWins(e.target.value)} placeholder="What shipped, improved, or closed?"/></FormField>
      <FormField label="Challenges, blockers & lessons"><textarea className={inputClass+" !h-auto py-2"} rows={3} maxLength={4000} value={challenges} onChange={e=>setChallenges(e.target.value)} placeholder="What needs attention or a better decision?"/></FormField>
      <FormField label="Next week's top priorities"><textarea className={inputClass+" !h-auto py-2"} rows={3} maxLength={4000} value={nextFocus} onChange={e=>setNextFocus(e.target.value)} placeholder="What 1–3 outcomes matter most?"/></FormField>
-     <div><button className={buttonPrimary} type="submit"><Save size={15}/> Save demo weekly review</button></div>
+     <div><button className={buttonPrimary} type="submit"><Save size={15}/> Save weekly review</button></div>
     </form>
    </Card>
-   <div className="mt-4 space-y-3">{[...state.operatingReviews].sort((a,b)=>b.weekStart.localeCompare(a.weekStart)).map(r=><Card className="p-5" key={r.id}><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold">Week of {fmtDate(r.weekStart)}</p><p className="mt-1 text-[10px] text-muted-foreground">Snapshot saved {fmtDate(r.createdAt.slice(0,10))} · Fictional demo figures</p></div><div className="flex gap-2"><button className={buttonSecondary+" !h-8 !px-2 !text-xs"} onClick={()=>startReview(r)}><Pencil size={13}/> Edit</button><button aria-label={"Delete review "+r.weekStart} className={buttonSecondary+" !h-8 !px-2"} onClick={()=>setConfirm({type:"operatingReviews",id:r.id})}><Trash2 size={14}/></button></div></div>
+   <div className="mt-4 space-y-3">{[...state.operatingReviews].sort((a,b)=>b.weekStart.localeCompare(a.weekStart)).map(r=><Card className="p-5" key={r.id}><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold">Week of {fmtDate(r.weekStart)}</p><p className="mt-1 text-[10px] text-muted-foreground">Snapshot saved {fmtDate(r.createdAt.slice(0,10))} · {isCloudMode()?"Founder-entered management figures":"Fictional demo figures"}</p></div><div className="flex gap-2"><button className={buttonSecondary+" !h-8 !px-2 !text-xs"} onClick={()=>startReview(r)}><Pencil size={13}/> Edit</button><button aria-label={"Delete review "+r.weekStart} className={buttonSecondary+" !h-8 !px-2"} onClick={()=>setConfirm({type:"operatingReviews",id:r.id})}><Trash2 size={14}/></button></div></div>
     <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3"><span>Revenue: <strong>{displayMoney(state,r.revenueMinor,true)}</strong></span><span>Expenses: <strong>{displayMoney(state,r.expensesMinor,true)}</strong></span><span>Contribution: <strong>{displayMoney(state,r.profitMinor,true)}</strong></span></div>
     <div className="mt-3 grid gap-3 text-xs sm:grid-cols-3"><div><p className="mb-1 font-semibold">Wins</p><p className="whitespace-pre-wrap text-muted-foreground">{r.wins||"—"}</p></div><div><p className="mb-1 font-semibold">Risks</p><p className="whitespace-pre-wrap text-muted-foreground">{r.challenges||"—"}</p></div><div><p className="mb-1 font-semibold">Next focus</p><p className="whitespace-pre-wrap text-muted-foreground">{r.nextFocus||"—"}</p></div></div>
    </Card>)}{!state.operatingReviews.length&&<Empty title="No weekly reviews recorded" detail="Write a short founder retrospective to preserve key decisions and priorities."/>}</div>
