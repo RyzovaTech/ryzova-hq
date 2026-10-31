@@ -75,13 +75,18 @@ Existing Lovable project: [Open editor](https://lovable.dev/projects/b9789950-76
 ### Phase 1: Secure Foundation — NOT COMPLETE
 Code inspection confirms that the current founder console uses `src/lib/hq/store.ts` and browser `localStorage`, without a production authentication flow, MFA, authenticated database client or tested RLS policies. A Supabase project existing in an account is **not** evidence that HQ is using that project. Do not use real financial data or claim private cloud persistence.
 
-### Phase 2: Finance control — demo implementation started
+### Phase 2: Finance control — demo implementation delivered (verification pending)
 The `feature/phase2-financial-control` branch adds:
-- Account balance cards and manual creation of demo accounts.
-- Monthly spending budgets by expense category, using the existing ledger.
-- Recurring income/expense rules with active toggle and monthly normalized estimates.
-- Validated CSV preview/import with existing currency, entity and FX mappings, safe reference handling, size limits and transfer validation.
-- CSV formula-safe export and regression tests for FX, transfers, budgets and duplicate records.
+- Account balance cards, manual creation, controlled editing, unused-account deletion and as-of cash reconciliation.
+- Monthly spending budgets by expense category, with add/edit/delete and selected-month usage.
+- Recurring income/expense rules with add/edit/deactivate/delete, optional product/Studio links and monthly normalized estimates.
+- Validated CSV preview/import with dated FX, entity/link mapping, notes and tags, quote-error handling, reference deduplication, size limits, formula-safe export and transfer validation.
+- Income/expense category management and manually entered dated USD/LKR FX rates plus a demo currency converter.
+- Twelve-month revenue/expense/profit and cash-flow charts, month-over-month and equal-period year-on-year comparisons, and downloadable reports.
+- Regression tests and UI smoke tests for the new Finance modules.
+- Implementation and manual acceptance gate in [Phase 2 developer guide](docs/PHASE2_FINANCE.md).
+
+**Verification:** Code is committed but automated typecheck, tests and preview have not passed; Vercel quota and GitHub pre-job failures blocked verification. PR #3 stays open and unmerged until all phases are combined and user authorizes the final merge.
 
 **Financial limitations:** A recurring rule is a forecast, *not* an automatically posted invoice or payment. Account opening balances are in reporting currency minor units. Revenue uses the existing simple accrual-like rules and is not a certified accounting system. Imported records are demo only and still stored in the browser. Automatic bank feeds, double-entry bookkeeping, receivable reconciliation and audited income statements remain unimplemented.
 
