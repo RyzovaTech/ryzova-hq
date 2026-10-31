@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createSeed } from "@/lib/hq/seed";
 import { FinanceControls } from "./finance-controls";
-import { FinanceReview } from "./finance-review";
 
 describe("Finance controls — demo UI smoke tests",()=>{
   const state=()=>createSeed("2026-10-31");
