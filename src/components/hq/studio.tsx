@@ -4,7 +4,7 @@ import { currentRate, rateForDate } from "@/lib/hq/calc";
 import { PROJECT_STATUSES } from "@/lib/hq/constants";
 import { fmtDate, todayISO } from "@/lib/hq/dates";
 import { formatMoney, minorToInput, parseAmountToMinor } from "@/lib/hq/money";
-import { canDeleteClient, clientPerformance, linkedProjectClient, projectPerformance, projectsForClient, studioSummary, validDate, validWebsite, statusGroups } from "@/lib/hq/portfolio";
+import { canDeleteClient, canDeleteProject, clientPerformance, linkedProjectClient, projectPerformance, projectsForClient, studioSummary, validDate, validWebsite, statusGroups } from "@/lib/hq/portfolio";
 import { hq, newId } from "@/lib/hq/store";
 import { toCSV, downloadCSV } from "@/lib/hq/csv";
 import type { HQState, ProjectStatus, StudioClient, StudioProject } from "@/lib/hq/types";
@@ -82,8 +82,8 @@ export function Studio({state}:{state:HQState}){
   if(!deletePrompt)return;
   const {kind,id}=deletePrompt;
   if(kind==="client"&&!canDeleteClient(state,id)){setError("Client has linked projects. Reassign or remove those references first.");setDeletePrompt(null);return;}
-  if(kind==="project"&&(state.transactions.some(t=>t.projectId===id)||state.recurring.some(r=>r.projectId===id)||state.tasks.some(t=>t.projectId===id)||state.milestones.some(m=>m.projectId===id))){
-    setError("Project has linked finance entries, recurring rules or roadmap data. Change status instead to preserve history.");setDeletePrompt(null);return;
+  if(kind==="project"&&!canDeleteProject(state,id)){
+    setError("Only unused lead/discussion/proposal records can be deleted. Cancel or complete active projects to preserve history.");setDeletePrompt(null);return;
   }
   if(kind==="client"){hq.remove("clients",id);setSelectedClient(null)} else {hq.remove("projects",id);setSelectedProject(null)}
   setDeletePrompt(null);setError("");
@@ -213,6 +213,6 @@ export function Studio({state}:{state:HQState}){
     </form>
    </div>
   </div>}
-  {deletePrompt&&<div className="fixed inset-0 z-[90] grid place-items-center bg-[#020B18]/80 p-4"><div role="alertdialog" aria-modal="true" aria-labelledby="studio-delete" className="w-full max-w-sm rounded-xl border border-border bg-card p-6"><h2 id="studio-delete" className="font-semibold">Delete unused {deletePrompt.kind}?</h2><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Deletion is blocked if this record has linked projects, transactions, recurring finance, milestones or tasks. Set project status to Cancelled instead if you want to preserve history.</p><div className="mt-5 flex justify-end gap-2"><button className={buttonSecondary} onClick={()=>setDeletePrompt(null)}>Cancel</button><button className={buttonPrimary} onClick={removeRecord}><Trash2 size={14}/> Delete</button></div></div></div>}
+  {deletePrompt&&<div className="fixed inset-0 z-[90] grid place-items-center bg-[#020B18]/80 p-4"><div role="alertdialog" aria-modal="true" aria-labelledby="studio-delete" className="w-full max-w-sm rounded-xl border border-border bg-card p-6"><h2 id="studio-delete" className="font-semibold">Delete unused {deletePrompt.kind}?</h2><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Deletion is blocked for clients with projects and for projects with linked records or beyond discovery stages. Cancel/complete active projects to preserve history.</p><div className="mt-5 flex justify-end gap-2"><button className={buttonSecondary} onClick={()=>setDeletePrompt(null)}>Cancel</button><button className={buttonPrimary} onClick={removeRecord}><Trash2 size={14}/> Delete</button></div></div></div>}
  </div>;
 }
