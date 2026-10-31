@@ -224,7 +224,7 @@ export interface Slice {
   id: string;
   name: string;
   value: number;
-  color?: number;
+  color?: number | undefined;
 }
 
 export function revenueByProduct(state: HQState, range?: Range): Slice[] {
@@ -330,10 +330,10 @@ export function userSeries(state: HQState, metric: "mau" | "totalUsers" | "paidU
     const key = m.date.slice(0, 7);
     const row = months.get(key) ?? { key, label: format(parse(key + "-01"), "MMM yy") };
     row[m.productId] = ((row[m.productId] as number) ?? 0) + (m[metric] ?? 0);
-    row.total = ((row.total as number) ?? 0) + (m[metric] ?? 0);
+    row["total"] = ((row["total"] as number) ?? 0) + (m[metric] ?? 0);
     months.set(key, row);
   }
-  return [...months.values()].sort((a, b) => (String(a.key) < String(b.key) ? -1 : 1));
+  return [...months.values()].sort((a, b) => (String(a["key"]) < String(b["key"]) ? -1 : 1));
 }
 
 export function latestValuation(state: HQState, subject: ValuationSubject, subjectId?: string) {
@@ -423,7 +423,7 @@ export function alerts(state: HQState, today: ISODate = todayISO()): Alert[] {
       out.push({ id: `ms-${m.id}`, tone: "info", title: `Milestone due soon`, detail: m.title, to: "/operations" });
   }
   const blocked = state.tasks.filter((t) => t.status === "blocked");
-  if (blocked.length) out.push({ id: "blocked", tone: "warning", title: `${blocked.length} blocked task${blocked.length > 1 ? "s" : ""}`, detail: blocked[0].title, to: "/operations" });
+  if (blocked.length) out.push({ id: "blocked", tone: "warning", title: `${blocked.length} blocked task${blocked.length > 1 ? "s" : ""}`, detail: blocked[0]!.title, to: "/operations" });
   const rate = [...state.rates].sort((a, b) => (a.rateDate < b.rateDate ? 1 : -1))[0];
   if (rate && rate.rateDate < toISO(addDays(parse(today), -30)))
     out.push({ id: "fx", tone: "info", title: "Sample FX rate is over 30 days old", detail: "Update the manual USD/LKR rate in Finance", to: "/finance" });

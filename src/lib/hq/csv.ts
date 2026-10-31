@@ -8,7 +8,7 @@ function esc(v: unknown): string {
 
 export function toCSV(rows: Record<string, unknown>[]): string {
   if (!rows.length) return "";
-  const headers = Object.keys(rows[0]);
+  const headers = Object.keys(rows[0]!);
   return [headers.join(","), ...rows.map((r) => headers.map((h) => esc(r[h])).join(","))].join("\n");
 }
 
@@ -93,7 +93,7 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
   const rows = parseCSV(text);
   const out: ImportResult = { valid: [], errors: [] };
   if (!rows.length) return out;
-  const header = rows[0].map((h) => h.trim().toLowerCase());
+  const header = rows[0]!.map((h) => h.trim().toLowerCase());
   const idx = (k: string) => header.indexOf(k);
   if (idx("date") < 0 || idx("type") < 0 || idx("amount") < 0) {
     out.errors.push({ line: 1, message: "Header must include date, type and amount columns" });
@@ -108,10 +108,10 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     const status = ((r[idx("status")] ?? "paid").trim() || "paid") as PaymentStatus;
     const fxRaw = idx("fx_rate") >= 0 ? Number(r[idx("fx_rate")]) : NaN;
     const fxRate = currency === state.reportingCurrency ? 1 : Number.isFinite(fxRaw) && fxRaw > 0 ? fxRaw : rate(currency);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return out.errors.push({ line, message: "Invalid date (use YYYY-MM-DD)" });
-    if (!TYPES.includes(type)) return out.errors.push({ line, message: `Unknown type “${type}”` });
-    if (amountMinor == null || amountMinor <= 0) return out.errors.push({ line, message: "Amount must be a positive number" });
-    if (!STATUSES.includes(status)) return out.errors.push({ line, message: `Unknown status “${status}”` });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) { out.errors.push({ line, message: "Invalid date (use YYYY-MM-DD)" }); return; }
+    if (!TYPES.includes(type)) { out.errors.push({ line, message: `Unknown type “${type}”` }); return; }
+    if (amountMinor == null || amountMinor <= 0) { out.errors.push({ line, message: "Amount must be a positive number" }); return; }
+    if (!STATUSES.includes(status)) { out.errors.push({ line, message: `Unknown status “${status}”` }); return; }
     const catName = idx("category") >= 0 ? r[idx("category")]?.trim().toLowerCase() : "";
     const category = state.categories.find((c) => c.name.toLowerCase() === catName);
     out.valid.push({

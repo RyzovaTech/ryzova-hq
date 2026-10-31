@@ -72,7 +72,7 @@ describe("currency", () => {
     const s = createSeed("2026-10-31");
     const usd = s.transactions.find((t) => t.currency === "USD")!;
     const before = usd.reportingAmountMinor;
-    s.rates[0].rate = 400;
+    s.rates[0]!.rate = 400;
     expect(usd.reportingAmountMinor).toBe(before);
     expect(pnl([usd]).revenue + pnl([usd]).expenses).toBe(before);
   });
