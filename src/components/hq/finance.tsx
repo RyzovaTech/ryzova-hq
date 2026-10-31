@@ -87,8 +87,8 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
         <Card className="p-5"><CardTitle title="USD ↔ LKR · Sample FX" subtitle="Not a live exchange-rate feed"/><div className="mt-4 flex items-center justify-between rounded-xl bg-background/50 px-4 py-3 text-sm"><span>1 USD</span><span className="font-semibold text-gold">{currentRate(state,"USD","LKR").toFixed(2)} LKR</span></div><p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Historical transaction rates are preserved at entry time. Change future demo conversion rates in the settings module.</p></Card>
       </div>
     </div>
-    <FinanceReview state={state}/>
     <FinanceControls state={state}/>
+    <FinanceReview state={state}/>
     {draft&&<div role="presentation" className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[#020B18]/75 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget)setDraft(null)}}>
       <div role="dialog" aria-modal="true" aria-labelledby="finance-dialog" className="my-auto w-full max-w-2xl rounded-[24px] border border-border bg-card p-5 shadow-2xl sm:p-7">
         <div className="mb-5 flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[.2em] text-gold">Finance / Ledger</p><h2 id="finance-dialog" className="mt-1 text-xl font-semibold">{draft.id?"Edit transaction":"New transaction"}</h2></div><button aria-label="Close" onClick={()=>setDraft(null)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><X size={18}/></button></div>
