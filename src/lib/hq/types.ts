@@ -269,7 +269,19 @@ export type ProjectStatus =
   | "completed"
   | "cancelled";
 
+/** Studio client record; fictional in the prototype. */
+export interface StudioClient {
+  id: Id;
+  name: string;
+  contactEmail?: string | undefined;
+  contactPhone?: string | undefined;
+  website?: string | undefined;
+  notes: string;
+  createdAt: string;
+}
+
 export interface StudioProject {
+  clientId?: Id | undefined;
   id: Id;
   name: string;
   client: string;
@@ -398,6 +410,7 @@ export interface HQState {
   metrics: ProductMetricSnapshot[];
   valuations: ValuationSnapshot[];
   projects: StudioProject[];
+  clients: StudioClient[];
   tasks: Task[];
   milestones: Milestone[];
   goals: Goal[];
