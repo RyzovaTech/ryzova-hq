@@ -97,10 +97,10 @@ type Item<K extends CollectionKey> = HQState[K] extends (infer T)[] ? T : never;
 
 function nameOf(item: unknown): string {
   const o = item as Record<string, unknown>;
-  return String(o.name ?? o.title ?? o.description ?? o.label ?? o.email ?? o.id);
+  return String(o["name"] ?? o["title"] ?? o["description"] ?? o["label"] ?? o["email"] ?? o["id"]);
 }
 
-const ENTITY_LABEL: Partial<Record<CollectionKey, string>> = {
+const ENTITY_LABEL: Record<string, string> = {
   transactions: "transaction",
   products: "product",
   projects: "project",

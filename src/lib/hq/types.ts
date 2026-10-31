@@ -23,7 +23,7 @@ export interface CurrencyRate {
   rate: number;
   source: "sample_manual" | "manual" | "provider_future";
   rateDate: ISODate;
-  note?: string;
+  note?: string | undefined;
 }
 
 export type BusinessUnitKind = "company" | "products" | "studio" | "research";
@@ -50,7 +50,7 @@ export interface Account {
   currency: CurrencyCode;
   /** Opening balance in reporting currency minor units (demo). */
   openingBalanceMinor: number;
-  institution?: string;
+  institution?: string | undefined;
 }
 
 export type TransactionType =
@@ -77,20 +77,20 @@ export interface Transaction {
   /** Converted reporting-currency amount (minor), frozen at save time. */
   reportingAmountMinor: number;
   /** Adjustments only: whether they add to or remove from cash. */
-  direction?: "in" | "out";
+  direction?: "in" | "out" | undefined;
   businessUnitId: Id;
-  productId?: Id;
-  projectId?: Id;
-  categoryId?: Id;
+  productId?: Id | undefined;
+  projectId?: Id | undefined;
+  categoryId?: Id | undefined;
   paymentMethod: PaymentMethod;
   accountId: Id;
-  toAccountId?: Id;
+  toAccountId?: Id | undefined;
   description: string;
-  reference?: string;
+  reference?: string | undefined;
   status: PaymentStatus;
-  notes?: string;
+  notes?: string | undefined;
   tags: string[];
-  recurringId?: Id;
+  recurringId?: Id | undefined;
   createdAt: string;
 }
 
@@ -103,10 +103,10 @@ export interface RecurringRule {
   currency: CurrencyCode;
   frequency: Frequency;
   nextDate: ISODate;
-  categoryId?: Id;
+  categoryId?: Id | undefined;
   businessUnitId: Id;
-  productId?: Id;
-  projectId?: Id;
+  productId?: Id | undefined;
+  projectId?: Id | undefined;
   accountId: Id;
   active: boolean;
 }
@@ -150,9 +150,9 @@ export interface Product {
   categoryId: Id;
   status: ProductStatus;
   version: string;
-  launchDate?: ISODate;
-  website?: string;
-  repository?: string;
+  launchDate?: ISODate | undefined;
+  website?: string | undefined;
+  repository?: string | undefined;
   owner: string;
   progress: number; // 0..100
   notes: string;
@@ -168,14 +168,14 @@ export interface ProductMetricSnapshot {
   date: ISODate;
   period: "daily" | "monthly";
   totalUsers: number;
-  dau?: number;
-  wau?: number;
-  mau?: number;
+  dau?: number | undefined;
+  wau?: number | undefined;
+  mau?: number | undefined;
   newRegistrations: number;
   paidUsers: number;
   freeUsers: number;
-  retentionPct?: number;
-  churnPct?: number;
+  retentionPct?: number | undefined;
+  churnPct?: number | undefined;
   source: MetricSource;
 }
 
@@ -194,7 +194,7 @@ export interface ScenarioAssumptions {
 export interface ValuationSnapshot {
   id: Id;
   subjectType: ValuationSubject;
-  subjectId?: Id; // product id when subjectType === "product"
+  subjectId?: Id | undefined; // product id when subjectType === "product"
   date: ISODate;
   amountMinor: number;
   currency: CurrencyCode;
@@ -203,9 +203,9 @@ export interface ValuationSnapshot {
   mode: ValuationMode;
   method: string;
   assumptions: string;
-  scenario?: ScenarioAssumptions;
+  scenario?: ScenarioAssumptions | undefined;
   confidence: Confidence;
-  notes?: string;
+  notes?: string | undefined;
 }
 
 export type TaskStatus = "todo" | "in_progress" | "blocked" | "done";
@@ -215,13 +215,13 @@ export type TaskKind = "task" | "bug" | "maintenance" | "launch";
 export interface Task {
   id: Id;
   title: string;
-  description?: string;
+  description?: string | undefined;
   status: TaskStatus;
   priority: Priority;
   kind: TaskKind;
-  dueDate?: ISODate;
-  productId?: Id;
-  projectId?: Id;
+  dueDate?: ISODate | undefined;
+  productId?: Id | undefined;
+  projectId?: Id | undefined;
   createdAt: string;
 }
 
@@ -231,9 +231,9 @@ export interface Milestone {
   title: string;
   date: ISODate;
   status: MilestoneStatus;
-  productId?: Id;
-  projectId?: Id;
-  description?: string;
+  productId?: Id | undefined;
+  projectId?: Id | undefined;
+  description?: string | undefined;
 }
 
 export interface Goal {
@@ -273,13 +273,13 @@ export interface StudioProject {
   id: Id;
   name: string;
   client: string;
-  contactEmail?: string;
+  contactEmail?: string | undefined;
   status: ProjectStatus;
   contractValueMinor: number;
   currency: CurrencyCode;
   fxRate: number;
   startDate: ISODate;
-  deliveryDate?: ISODate;
+  deliveryDate?: ISODate | undefined;
   maintenanceMonthlyMinor: number;
   description: string;
   progress: number;
@@ -292,9 +292,9 @@ export interface ActivityEntry {
   actor: string;
   action: "created" | "updated" | "deleted" | "status_changed" | "imported" | "exported" | "settings";
   entity: string; // e.g. "transaction"
-  entityId?: Id;
+  entityId?: Id | undefined;
   summary: string;
-  changes?: { field: string; from?: string; to?: string }[];
+  changes?: { field: string; from?: string | undefined; to?: string | undefined }[] | undefined;
 }
 
 export type WidgetId =
@@ -333,7 +333,7 @@ export interface ChartConfiguration {
   chartType: ChartType;
   grouping: ChartGrouping;
   currency: CurrencyCode;
-  filters: { productId?: Id; businessUnitId?: Id; categoryId?: Id };
+  filters: { productId?: Id | undefined; businessUnitId?: Id | undefined; categoryId?: Id | undefined };
   onDashboard: boolean;
   createdAt: string;
 }
