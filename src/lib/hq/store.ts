@@ -17,6 +17,8 @@ const STORAGE_KEY = "ryzova-hq-demo-state";
 const serverState: HQState = createSeed();
 let state: HQState = serverState;
 let hydrated = false;
+let cloudActive = false;
+let cloudChangeListener: ((next: HQState) => void) | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -24,7 +26,7 @@ function emit() {
 }
 
 function persist() {
-  if (typeof window === "undefined") return;
+  if (cloudActive || typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -33,7 +35,7 @@ function persist() {
 }
 
 export function hydrateFromStorage() {
-  if (hydrated || typeof window === "undefined") return;
+  if (cloudActive || hydrated || typeof window === "undefined") return;
   hydrated = true;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -87,6 +89,7 @@ function update(mutator: (s: HQState) => HQState, log?: Omit<ActivityEntry, "id"
   state = next;
   persist();
   emit();
+  if (cloudActive) cloudChangeListener?.(state);
 }
 
 type CollectionKey = {
@@ -197,6 +200,7 @@ export const hq = {
     update((s) => s, entry);
   },
   resetDemo() {
+    if (cloudActive) throw new Error("Demo reset is unavailable in a cloud workspace.");
     state = createSeed();
     persist();
     emit();
@@ -208,4 +212,29 @@ function short(v: unknown): string {
   if (typeof v === "object") return Array.isArray(v) ? `${v.length} items` : "…";
   const s = String(v);
   return s.length > 40 ? s.slice(0, 40) + "…" : s;
+}
+
+/** Enter secure cloud mode BEFORE rendering HQApp. Local demo state is discarded. */
+export function enterCloudMode(initial: HQState, onChange: (next: HQState) => void) {
+  cloudActive = true;
+  cloudChangeListener = onChange;
+  state = initial;
+  hydrated = true;
+  emit();
+}
+/** Refresh from an authorized server response only; must not re-upload. */
+export function replaceCloudState(next: HQState) {
+  if (!cloudActive) throw new Error("Cannot replace cloud state while in demo mode.");
+  state = next;
+  emit();
+}
+export function leaveCloudMode() {
+  cloudChangeListener = null;
+  cloudActive = false;
+  state = createSeed();
+  hydrated = false;
+  emit();
+}
+export function isCloudMode() {
+  return cloudActive;
 }
