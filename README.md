@@ -68,3 +68,25 @@ If using npm instead, install dependencies with `npm install` (the project curre
 Existing Lovable project: [Open editor](https://lovable.dev/projects/b9789950-7667-4c71-b318-01e99f9b7a2b). GitHub is the source of truth. Continue polishing the interface there after merging validated changes.
 
 **Ryzova HQ — From building products to building a company.**
+
+
+## Phase audit — 31 October 2026
+
+### Phase 1: Secure Foundation — NOT COMPLETE
+Code inspection confirms that the current founder console uses `src/lib/hq/store.ts` and browser `localStorage`, without a production authentication flow, MFA, authenticated database client or tested RLS policies. A Supabase project existing in an account is **not** evidence that HQ is using that project. Do not use real financial data or claim private cloud persistence.
+
+### Phase 2: Finance control — demo implementation started
+The `feature/phase2-financial-control` branch adds:
+- Account balance cards and manual creation of demo accounts.
+- Monthly spending budgets by expense category, using the existing ledger.
+- Recurring income/expense rules with active toggle and monthly normalized estimates.
+- Validated CSV preview/import with existing currency, entity and FX mappings, safe reference handling, size limits and transfer validation.
+- CSV formula-safe export and regression tests for FX, transfers, budgets and duplicate records.
+
+**Financial limitations:** A recurring rule is a forecast, *not* an automatically posted invoice or payment. Account opening balances are in reporting currency minor units. Revenue uses the existing simple accrual-like rules and is not a certified accounting system. Imported records are demo only and still stored in the browser. Automatic bank feeds, double-entry bookkeeping, receivable reconciliation and audited income statements remain unimplemented.
+
+### Outstanding delivery gates
+1. Secure owner-only authentication, MFA, RLS, trusted backing database, migration path, verified backups and cross-device synchronization.
+2. End-to-end test validation and review of financial formulas, date handling and rate provenance.
+3. Reconcile invoices/expenses and chart totals to a credible financial source before using HQ to make legal/accounting decisions.
+4. Keep `ryzova-hq.vercel.app` protected for demo use; do not publish sensitive information.
