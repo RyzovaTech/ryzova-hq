@@ -121,11 +121,11 @@ export function cashBalance(state: HQState, asOf: ISODate = todayISO()): number 
   return opening + sumMinor(state.transactions.filter((t) => t.date <= asOf).map(cashEffect));
 }
 
-export function accountBalance(state: HQState, accountId: string): number {
+export function accountBalance(state: HQState, accountId: string, asOf: ISODate = todayISO()): number {
   const acc = state.accounts.find((a) => a.id === accountId);
   let bal = acc?.openingBalanceMinor ?? 0;
   for (const t of state.transactions) {
-    if (t.status !== "paid") continue;
+    if (t.status !== "paid" || t.date > asOf) continue;
     const v = Math.round(t.reportingAmountMinor);
     if (t.type === "transfer") {
       if (t.accountId === accountId) bal -= v;
