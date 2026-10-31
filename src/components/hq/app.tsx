@@ -73,7 +73,7 @@ export default function HQApp() {
        <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">System</p>}{nav("system")}</div>
      </div>
      <div className="space-y-3 border-t border-sidebar-border p-3">
-       {!state.ui.sidebarCollapsed&&<div className="rounded-xl border border-gold/20 bg-gold/[.07] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-gold">Demo environment</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Fictional records. No secure login or real backend connected.</p></div>}
+       {!state.ui.sidebarCollapsed&&<div className="rounded-xl border border-gold/20 bg-gold/[.07] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-gold">Demo environment</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{isCloudMode()?"Owner-approved MFA workspace.":"Fictional records. No secure login or real backend connected."}</p></div>}
        <button onClick={()=>hq.setUI({sidebarCollapsed:!state.ui.sidebarCollapsed})} aria-label={state.ui.sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} className="flex h-9 w-full items-center justify-center gap-2 rounded-lg text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{state.ui.sidebarCollapsed?<PanelLeftOpen size={16}/>:<><PanelLeftClose size={15}/> Collapse sidebar</>}</button>
        <div className={`flex items-center gap-3 rounded-xl bg-background/40 p-2.5 ${state.ui.sidebarCollapsed?"justify-center":""}`}>
          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/30 bg-gold/10 text-xs font-semibold text-gold">HQ</div>
@@ -109,7 +109,7 @@ export default function HQApp() {
            </div>
          </div>
        </div>
-       <div className="flex items-center gap-2 border-t border-gold/15 bg-gold/[.045] px-4 py-1.5 text-[10px] text-muted-foreground sm:px-7"><ShieldAlert size={12} className="shrink-0 text-gold"/><strong className="text-gold">DEMO / PROTOTYPE</strong><span>Fictional data stored in this browser. Do not use real financial details; authentication is not connected.</span></div>
+       <div className="flex items-center gap-2 border-t border-gold/15 bg-gold/[.045] px-4 py-1.5 text-[10px] text-muted-foreground sm:px-7"><ShieldAlert size={12} className="shrink-0 text-gold"/><strong className="text-gold">{isCloudMode()?"SECURE WORKSPACE":"DEMO / PROTOTYPE"}</strong><span>{isCloudMode()?"Owner-only · MFA required · Cloud sync enabled. Financial reports remain management estimates.":"Fictional data stored in this browser. Do not use real financial details; authentication is not connected."}</span></div>
      </header>
      <main className="mx-auto min-h-[calc(100vh-170px)] w-full max-w-[1620px] px-4 py-6 pb-14 sm:px-7 sm:py-8">
        {view==="overview"?<Overview state={state} go={go} addTransaction={addTransaction}/>
@@ -117,7 +117,7 @@ export default function HQApp() {
         :view==="products"?<Products state={state} focusProductId={focusProduct}/>
         :<OtherSection page={view} state={state} go={go}/>}
      </main>
-     <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-4 text-[10px] text-muted-foreground sm:px-7"><span>RYZOVA HQ © 2026 · Ideas deserve a chance.</span><span>Private founder console concept · No backend connected</span></footer>
+     <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-4 text-[10px] text-muted-foreground sm:px-7"><span>RYZOVA HQ © 2026 · Ideas deserve a chance.</span><span>{isCloudMode()?"Private cloud workspace · Phase 1":"Private founder console concept · No backend connected"}</span></footer>
    </div>
  </div>;
 }
