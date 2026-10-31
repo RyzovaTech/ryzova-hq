@@ -9,11 +9,23 @@ describe("Phase 1 cloud workspace is isolated from fictional demo", () => {
     expect(state.transactions).toHaveLength(0);
     expect(state.products).toHaveLength(0);
     expect(state.projects).toHaveLength(0);
+    expect(state.clients).toHaveLength(0);
+    expect(state.reminders).toHaveLength(0);
+    expect(state.operatingReviews).toHaveLength(0);
+    expect(state.integrationReferences).toHaveLength(0);
+    expect(state.automationRules.every(rule=>!rule.title.includes("fictional client"))).toBe(true);
     expect(state.metrics).toHaveLength(0);
     expect(state.valuations).toHaveLength(0);
     expect(state.tasks).toHaveLength(0);
     expect(state.activity).toHaveLength(0);
     expect(state.rates).toHaveLength(0);
+    expect(state.goals).toHaveLength(0);
+    expect(state.notes).toHaveLength(0);
+    expect(state.links).toHaveLength(0);
+    expect(state.charts).toHaveLength(0);
+    expect(state.invites).toHaveLength(0);
+    expect(state.budgets).toHaveLength(0);
+    expect(state.recurring).toHaveLength(0);
   });
 
   it("shows zero revenue and zero activity until actual entries are made",()=>{
