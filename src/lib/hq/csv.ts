@@ -84,6 +84,7 @@ export function parseCSV(text: string): string[][] {
       cur = "";
     } else cur += c;
   }
+  if (q) throw new Error('Unterminated quoted CSV field');
   if (cur || row.length) {
     row.push(cur);
     rows.push(row);
@@ -106,7 +107,8 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     out.errors.push({ line: 1, message: "CSV is too large for the demo importer (1 MB limit)" });
     return out;
   }
-  const rows = parseCSV(text);
+  let rows: string[][];
+  try { rows = parseCSV(text); } catch { out.errors.push({line:1,message:'Malformed CSV quoting'}); return out; }
   if (!rows.length) return out;
   if (rows.length > 2500) {
     out.errors.push({ line: 1, message: "Import at most 2,499 records per batch" });
