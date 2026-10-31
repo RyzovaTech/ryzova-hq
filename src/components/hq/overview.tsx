@@ -102,7 +102,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
       {state.charts.some(c=>c.onDashboard)&&<section className="space-y-3">
        <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[.22em] text-gold">Founder charts</p><h2 className="mt-1 text-lg font-semibold">Pinned business insights</h2></div><button className="text-xs text-gold hover:underline" onClick={()=>go("analytics")}>Manage charts <ArrowRight size={13} className="inline"/></button></div>
        <div className="grid gap-4 lg:grid-cols-2">
-        {state.charts.filter(c=>c.onDashboard).slice(0,8).map(c=><Card key={c.id} className="min-w-0 p-5"><CardTitle title={c.name} subtitle={c.dimension.replaceAll("_"," ")+" · "+c.dateRange+" · "+c.metric.replaceAll("_"," ")}/><div className="mt-4"><BIChart state={state} configuration={c} height={230}/></div></Card>)}
+        {state.charts.filter(c=>c.onDashboard).slice(0,8).map(c=><Card key={c.id} className="min-w-0 p-5"><CardTitle title={c.name} subtitle={c.dimension.replaceAll("_"," ")+" · "+(c.source==="recurring"?"current forecast":c.dateRange)+" · "+c.metric.replaceAll("_"," ")}/><div className="mt-4"><BIChart state={state} configuration={c} height={230}/></div></Card>)}
        </div>
        {state.charts.filter(c=>c.onDashboard).length>8&&<p className="text-[11px] text-muted-foreground">Showing first 8 pinned charts; manage the rest in Analytics.</p>}
       </section>}
