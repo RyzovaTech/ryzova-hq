@@ -1,7 +1,7 @@
 import { Activity, ArrowRight, Bell, Boxes, CalendarClock, CircleDollarSign, CreditCard, HandCoins, Layers, TrendingUp, Users, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { HQState } from "@/lib/hq/types";
-import { activeUsers, alerts, byBusinessUnit, cashBalance, expensesByCategory, latestValuation, mrr, pnl, productCounts, revenueByProduct, timeSeries } from "@/lib/hq/calc";
+import { activeUsers, alerts, byBusinessUnit, cashBalance, currentRate, expensesByCategory, latestValuation, mrr, pnl, productCounts, revenueByProduct, timeSeries } from "@/lib/hq/calc";
 import { previousRange, suggestGrouping, fmtDate } from "@/lib/hq/dates";
 import { pctChange } from "@/lib/hq/money";
 import { Card, CardTitle, displayMoney, Empty, MetricCard, Status, buttonSecondary } from "./shared";
@@ -21,7 +21,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
   const units = byBusinessUnit(state, range);
   const leaders = revenueByProduct(state, range).slice(0, 5);
   const expenses = expensesByCategory(state, range).slice(0, 5);
-  const factor = displayFactor(state);
+  const factor = currentRate(state,state.reportingCurrency,state.ui.displayCurrency);
   const data = timeSeries(state.transactions, range, suggestGrouping(range)).map(x => ({ ...x, revenue: x.revenue * factor / 100, expenses: x.expenses * factor / 100, profit: x.profit * factor / 100 }));
   const active = activeUsers(state);
   const visible = (id: string) => state.ui.widgets.find(w => w.id === id)?.visible !== false;
@@ -68,7 +68,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
                 <CartesianGrid stroke="currentColor" strokeOpacity={.085} vertical={false} />
                 <XAxis dataKey="label" tick={{fontSize:10,fill:"var(--muted-foreground)"}} tickLine={false} axisLine={false} minTickGap={25}/>
                 <YAxis tickFormatter={moneyTick} tick={{fontSize:10,fill:"var(--muted-foreground)"}} tickLine={false} axisLine={false} width={48}/>
-                <Tooltip formatter={(value: number | undefined)=>[(value ?? 0).toLocaleString("en-US",{maximumFractionDigits:0})+" "+state.ui.displayCurrency,""]} contentStyle={{backgroundColor:"#16243a",color:"#f4f6fa",border:"1px solid #30415a",borderRadius:14,fontSize:12}}/>
+                <Tooltip formatter={(value)=>[Number(value ?? 0).toLocaleString("en-US",{maximumFractionDigits:0})+" "+state.ui.displayCurrency,""]} contentStyle={{backgroundColor:"#16243a",color:"#f4f6fa",border:"1px solid #30415a",borderRadius:14,fontSize:12}}/>
                 <Area type="monotone" dataKey="revenue" stroke="#D7B677" strokeWidth={2.5} fill="url(#hqRev)" dot={false}/>
                 <Area type="monotone" dataKey="expenses" stroke="#79A5DA" strokeWidth={2} fill="url(#hqExp)" dot={false}/>
                 <Area type="monotone" dataKey="profit" stroke="#7DB5A2" strokeWidth={1.7} fill="none" strokeDasharray="5 5" dot={false}/>
@@ -87,7 +87,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
           <CardTitle title="Revenue mix" subtitle="Product and Studio revenue · selected range" action={<Layers size={17} className="text-gold"/>}/>
           <div className="mt-5 flex items-center gap-3">
             <div className="h-[168px] w-[155px] shrink-0">
-              <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={leaders} dataKey="value" nameKey="name" innerRadius={48} outerRadius={72} paddingAngle={4} stroke="none">{leaders.map((x,i)=><Cell key={x.id} fill={palette[i%palette.length]}/>)}</Pie><Tooltip formatter={(v:number|undefined)=>displayMoney(state,v??0)}/></PieChart></ResponsiveContainer>
+              <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={leaders} dataKey="value" nameKey="name" innerRadius={48} outerRadius={72} paddingAngle={4} stroke="none">{leaders.map((x,i)=><Cell key={x.id} fill={palette[i%palette.length]}/>)}</Pie><Tooltip formatter={(v)=>displayMoney(state,Number(v??0))}/></PieChart></ResponsiveContainer>
             </div>
             <div className="min-w-0 flex-1 space-y-3">{leaders.map((s,i)=><div key={s.id}><div className="flex items-center justify-between gap-2 text-[11px]"><span className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full" style={{backgroundColor:palette[i]}}/>{s.name}</span><span className="font-medium">{Math.round(s.value/sumLeaders*100)}%</span></div><p className="mt-1 pl-4 text-[10px] text-muted-foreground">{displayMoney(state,s.value,true)}</p></div>)}</div>
           </div>
@@ -102,9 +102,4 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
     </div>
   );
 }
-function displayFactor(state: HQState) {
-  const { currentRate } = requireRate();
-  return currentRate(state,state.reportingCurrency,state.ui.displayCurrency);
-}
-function requireRate() { return { currentRate: rateFn }; }
-import { currentRate as rateFn } from "@/lib/hq/calc";
+
