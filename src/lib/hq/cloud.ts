@@ -41,7 +41,7 @@ export function createEmptyWorkspace(): HQState {
       fiscalYearStartMonth: 1,
     },
     rates: [],
-    accounts: [],
+    accounts: [{ id: "acc-default", name: "Unallocated HQ account", type: "cash", currency: "LKR", openingBalanceMinor: 0 }],
     transactions: [],
     recurring: [],
     budgets: [],
