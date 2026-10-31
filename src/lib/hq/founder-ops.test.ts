@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSeed } from "./seed";
 import { dueReminders, founderDailyBrief, isoWeekStart, newOperatingReview, operationSignals, operationsCSVRows, validExternalReference, dateValid } from "./founder-ops";
 import { pnl } from "./calc";
+import { migrateBrowserDemoState } from "./store";
 import type { HQState, HQReminder } from "./types";
 
 const asOf="2026-10-31";
@@ -71,6 +72,24 @@ describe("Phase 5 — safe founder operations",()=>{
   expect(result.openTasks).toBe(s.tasks.filter(t=>t.status!=="done").length);
   expect(result.reminders).toEqual(dueReminders(s,asOf));
   expect(JSON.stringify(s)).toBe(json);
+ });
+ it("migrates previous browser-only demo state without altering records or inventing live connections",()=>{
+  const old=seed();
+  const financeIds=old.transactions.map(t=>t.id);
+  const taskIds=old.tasks.map(t=>t.id);
+  const projectIds=old.projects.map(p=>p.id);
+  const previous={...old,reminders:undefined,automationRules:undefined,operatingReviews:undefined,integrationReferences:undefined,
+    clients:undefined,projects:old.projects.map(p=>({...p,clientId:undefined}))} as unknown as HQState;
+  const migrated=migrateBrowserDemoState(previous);
+  expect(migrated.transactions.map(t=>t.id)).toEqual(financeIds);
+  expect(migrated.tasks.map(t=>t.id)).toEqual(taskIds);
+  expect(migrated.projects.map(p=>p.id)).toEqual(projectIds);
+  expect(migrated.clients.length).toBeGreaterThan(0);
+  expect(migrated.projects.every(p=>p.clientId)).toBe(true);
+  expect(migrated.reminders).toEqual([]);
+  expect(migrated.automationRules.length).toBeGreaterThan(0);
+  expect(migrated.integrationReferences).toEqual([]);
+  expect(migrated.operatingReviews).toEqual([]);
  });
  it("exports local task and reminder rows with demo provenance",()=>{
   const s=seed(), rows=operationsCSVRows(s);
