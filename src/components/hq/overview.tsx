@@ -6,6 +6,7 @@ import { previousRange, suggestGrouping, fmtDate } from "@/lib/hq/dates";
 import { pctChange } from "@/lib/hq/money";
 import { Card, CardTitle, displayMoney, Empty, MetricCard, Status, buttonSecondary } from "./shared";
 import { BIChart } from "./bi-chart";
+import { founderDailyBrief } from "@/lib/hq/founder-ops";
 
 const palette = ["#D7B677", "#79A5DA", "#7DB5A2", "#D88A85", "#AA95D3", "#8B9BAC"];
 const moneyTick = (v: number) => v >= 1000000 ? (v / 1000000).toFixed(1) + "m" : v >= 1000 ? Math.round(v / 1000) + "k" : String(Math.round(v));
@@ -25,6 +26,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
   const factor = currentRate(state,state.reportingCurrency,state.ui.displayCurrency);
   const data = timeSeries(state.transactions, range, suggestGrouping(range)).map(x => ({ ...x, revenue: x.revenue * factor / 100, expenses: x.expenses * factor / 100, profit: x.profit * factor / 100 }));
   const active = activeUsers(state);
+  const founderBrief = founderDailyBrief(state);
   const visible = (id: string) => state.ui.widgets.find(w => w.id === id)?.visible !== false;
   const recent = [...state.transactions].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5);
   const upcoming = [...state.milestones].filter(x => x.status !== "done").sort((a,b) => a.date.localeCompare(b.date)).slice(0,4);
@@ -56,6 +58,19 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
         <MetricCard label="Products" value={String(counts.total)} icon={Boxes} hint={`${counts.live} live · ${counts.inDevelopment} in build`}/>
         <MetricCard label="Monthly active users" value={active.toLocaleString("en-US")} icon={Users} hint="sum of product MAU · may overlap"/>
       </div>}
+      <Card className="p-5 sm:p-6">
+        <CardTitle title="Founder's daily briefing" subtitle="In-app reminders and deadlines from local demo records; no background monitoring."
+          action={<button className="text-xs text-gold hover:underline" onClick={()=>go("operations")}>Open Founder Desk <ArrowRight size={13} className="inline"/></button>}/>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([
+           ["Open tasks",founderBrief.openTasks],
+           ["Overdue",founderBrief.overdueTasks],
+           ["Due reminders",founderBrief.reminders.length],
+           ["Needs attention",founderBrief.signals.filter(x=>x.severity==="urgent").length],
+          ] as const).map(([title,value])=><div key={title} className="rounded-xl border border-border/60 bg-background/40 p-3.5"><p className="text-[11px] text-muted-foreground">{title}</p><p className="mt-2 text-xl font-semibold">{value}</p></div>)}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">{founderBrief.reminders.slice(0,3).map(r=><button key={r.id} onClick={()=>go("operations")} className="rounded-full border border-gold/20 bg-gold/5 px-3 py-1.5 text-[10px] text-gold">{r.title}</button>)}</div>
+      </Card>
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]">
         {visible("primary_chart") && <Card className="min-w-0 p-5 sm:p-6">
           <CardTitle title="Financial performance" subtitle="Revenue, expenses and profit from the same transaction ledger" action={<span className="rounded-full border border-border px-3 py-1 text-[10px] text-muted-foreground">{state.ui.displayCurrency} · Sample rates</span>}/>
