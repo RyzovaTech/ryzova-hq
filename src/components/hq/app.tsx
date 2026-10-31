@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Activity, ArrowRight, Bell, BookOpenText, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, CircleHelp, Gem, History, LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, ShieldAlert, Sun, UsersRound, WalletCards, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useHQ, hq, hydrateFromStorage } from "@/lib/hq/store";
+import { useHQ, hq, hydrateFromStorage, isCloudMode } from "@/lib/hq/store";
 import { alerts } from "@/lib/hq/calc";
 import { dueReminders } from "@/lib/hq/founder-ops";
 import { RANGE_LABELS, resolveRange } from "@/lib/hq/dates";
@@ -24,7 +24,7 @@ const sections: { section: Section; label: string; icon: LucideIcon; group: "mai
  {section:"operations",label:"Founder Desk",icon:Activity,group:"insights",hint:"Priorities, reminders & reviews"},
  {section:"reports",label:"Reports",icon:BookOpenText,group:"system",hint:"Monthly reviews and exports"},
  {section:"activity",label:"Activity",icon:History,group:"system",hint:"Local change history"},
- {section:"settings",label:"Settings",icon:Settings2,group:"system",hint:"Preferences & demo data"},
+ {section:"settings",label:"Settings",icon:Settings2,group:"system",hint:"Preferences & workspace"},
 ];
 const valid = new Set<Section>(sections.map(x=>x.section));
 const readHash = ():Section => { if(typeof window==="undefined")return "overview";const raw=decodeURIComponent(window.location.hash.replace(/^#/,""));return valid.has(raw as Section)?raw as Section:"overview"; };
@@ -74,16 +74,16 @@ export default function HQApp() {
        <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">System</p>}{nav("system")}</div>
      </div>
      <div className="space-y-3 border-t border-sidebar-border p-3">
-       {!state.ui.sidebarCollapsed&&<div className="rounded-xl border border-gold/20 bg-gold/[.07] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-gold">Demo environment</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Fictional records. No secure login or real backend connected.</p></div>}
+       {!state.ui.sidebarCollapsed&&<div className="rounded-xl border border-gold/20 bg-gold/[.07] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-gold">Demo environment</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{isCloudMode()?"Owner-approved MFA cloud workspace.":"Fictional demo records. No secure login or cloud backend."}</p></div>}
        <button onClick={()=>hq.setUI({sidebarCollapsed:!state.ui.sidebarCollapsed})} aria-label={state.ui.sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} className="flex h-9 w-full items-center justify-center gap-2 rounded-lg text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{state.ui.sidebarCollapsed?<PanelLeftOpen size={16}/>:<><PanelLeftClose size={15}/> Collapse sidebar</>}</button>
        <div className={`flex items-center gap-3 rounded-xl bg-background/40 p-2.5 ${state.ui.sidebarCollapsed?"justify-center":""}`}>
          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/30 bg-gold/10 text-xs font-semibold text-gold">HQ</div>
-         {!state.ui.sidebarCollapsed&&<div className="min-w-0"><p className="truncate text-xs font-semibold">Founder workspace</p><p className="text-[10px] text-muted-foreground">Local prototype · Owner UI</p></div>}
+         {!state.ui.sidebarCollapsed&&<div className="min-w-0"><p className="truncate text-xs font-semibold">Founder workspace</p><p className="text-[10px] text-muted-foreground">{isCloudMode()?"MFA-protected cloud mode":"Local demo · No login"}</p></div>}
        </div>
      </div>
    </aside>
 
-   {menu&&<div className="fixed inset-0 z-[60] bg-[#020B18]/80 lg:hidden" onClick={()=>setMenu(false)}><div className="h-full w-[295px] max-w-[85vw] overflow-y-auto border-r border-border bg-sidebar p-4" onClick={e=>e.stopPropagation()}><div className="mb-5 flex items-center justify-between"><span className="font-semibold tracking-widest text-gold">RYZOVA HQ</span><button aria-label="Close menu" onClick={()=>setMenu(false)}><X size={20}/></button></div><div className="space-y-1">{mobileNav()}</div><p className="mt-7 rounded-xl bg-gold/10 p-3 text-xs text-muted-foreground">Demo only · No production access controls</p></div></div>}
+   {menu&&<div className="fixed inset-0 z-[60] bg-[#020B18]/80 lg:hidden" onClick={()=>setMenu(false)}><div className="h-full w-[295px] max-w-[85vw] overflow-y-auto border-r border-border bg-sidebar p-4" onClick={e=>e.stopPropagation()}><div className="mb-5 flex items-center justify-between"><span className="font-semibold tracking-widest text-gold">RYZOVA HQ</span><button aria-label="Close menu" onClick={()=>setMenu(false)}><X size={20}/></button></div><div className="space-y-1">{mobileNav()}</div><p className="mt-7 rounded-xl bg-gold/10 p-3 text-xs text-muted-foreground">{isCloudMode()?"MFA-protected HQ cloud workspace":"Demo only · No production access controls"}</p></div></div>}
 
    <div className={`min-w-0 transition-[margin] duration-200 ${state.ui.sidebarCollapsed?"lg:ml-[86px]":"lg:ml-[248px]"}`}>
      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-2xl">
@@ -110,7 +110,7 @@ export default function HQApp() {
            </div>
          </div>
        </div>
-       <div className="flex items-center gap-2 border-t border-gold/15 bg-gold/[.045] px-4 py-1.5 text-[10px] text-muted-foreground sm:px-7"><ShieldAlert size={12} className="shrink-0 text-gold"/><strong className="text-gold">DEMO / PROTOTYPE</strong><span>Fictional data stored in this browser. Do not use real financial details; authentication is not connected.</span></div>
+       <div className="flex items-center gap-2 border-t border-gold/15 bg-gold/[.045] px-4 py-1.5 text-[10px] text-muted-foreground sm:px-7"><ShieldAlert size={12} className="shrink-0 text-gold"/><strong className="text-gold">{isCloudMode()?"OWNER CLOUD / MFA":"DEMO / PROTOTYPE"}</strong><span>{isCloudMode()?"Private owner-authorized cloud workspace. Confirm sync status before leaving; management figures are not audited.":"Fictional browser data only. Do not enter real financial details; login is not connected."}</span></div>
      </header>
      <main className="mx-auto min-h-[calc(100vh-170px)] w-full max-w-[1620px] px-4 py-6 pb-14 sm:px-7 sm:py-8">
        {view==="overview"?<Overview state={state} go={go} addTransaction={addTransaction}/>
@@ -118,7 +118,7 @@ export default function HQApp() {
         :view==="products"?<Products state={state} focusProductId={focusProduct}/>
         :<OtherSection page={view} state={state} go={go}/>}
      </main>
-     <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-4 text-[10px] text-muted-foreground sm:px-7"><span>RYZOVA HQ © 2026 · Ideas deserve a chance.</span><span>Private founder console concept · No backend connected</span></footer>
+     <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-4 text-[10px] text-muted-foreground sm:px-7"><span>RYZOVA HQ © 2026 · Ideas deserve a chance.</span><span>{isCloudMode()?"Owner cloud workspace · Phase 6 integration":"Founder console demo · No backend connected"}</span></footer>
    </div>
  </div>;
 }
