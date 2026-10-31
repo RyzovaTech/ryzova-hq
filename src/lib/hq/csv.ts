@@ -42,6 +42,7 @@ export function transactionsToRows(state: HQState, txs: Transaction[]) {
     status: t.status,
     business_unit: bu(t.businessUnitId),
     product: prod(t.productId),
+    project: state.projects.find(p=>p.id===t.projectId)?.name??"",
     category: cat(t.categoryId),
     account: acc(t.accountId),
     to_account: acc(t.toAccountId),
@@ -54,6 +55,7 @@ export function transactionsToRows(state: HQState, txs: Transaction[]) {
     payment_method: t.paymentMethod,
     direction: t.direction ?? "",
     reference: t.reference ?? "",
+    notes: t.notes ?? "",
     tags: t.tags.join("|"),
     demo_data: "yes",
   }));
@@ -143,7 +145,8 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     const businessUnitId = val(r,"business_unit_id") || state.businessUnits.find(b => b.name.toLowerCase() === unitName)?.id || state.businessUnits[0]?.id || "";
     const productName = val(r,"product").toLowerCase();
     const productId = val(r,"product_id") || state.products.find(p => p.name.toLowerCase() === productName)?.id || "";
-    const projectId = val(r,"project_id");
+    const projectName = val(r,"project").toLowerCase();
+    const projectId = val(r,"project_id") || state.projects.find(p=>p.name.toLowerCase()===projectName)?.id || "";
     const categoryName = val(r,"category").toLowerCase();
     const categoryId = val(r,"category_id") || state.categories.find(c => c.name.toLowerCase() === categoryName && c.kind === (type==="expense"?"expense":"income"))?.id || "";
     const paymentMethod = (val(r,"payment_method") || "other") as PaymentMethod;
@@ -160,9 +163,13 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     if(unitName && !state.businessUnits.some(b=>b.name.toLowerCase()===unitName) && !val(r,"business_unit_id")) {out.errors.push({line,message:"Unknown named business unit"});return;}
     if (productName && !state.products.some(p=>p.name.toLowerCase()===productName) && !val(r,"product_id")) {out.errors.push({line,message:"Unknown named product"});return;}
     if (productId && !exist(state.products,productId)) {out.errors.push({line,message:"Unknown product"});return;}
+    if (projectName && !state.projects.some(p=>p.name.toLowerCase()===projectName) && !val(r,"project_id")) {out.errors.push({line,message:"Unknown named Studio project"});return;}
     if (projectId && !exist(state.projects,projectId)) {out.errors.push({line,message:"Unknown Studio project"});return;}
+    if (productId && projectId){out.errors.push({line,message:"Choose product or Studio project, not both"});return;}
     if (categoryName && !state.categories.some(c=>c.name.toLowerCase()===categoryName) && !val(r,"category_id")) {out.errors.push({line,message:"Unknown named category"});return;}
     if (categoryId && !exist(state.categories,categoryId)) {out.errors.push({line,message:"Unknown category"});return;}
+    const chosen=state.categories.find(c=>c.id===categoryId);
+    if (chosen && chosen.kind !== (type==="expense"?"expense":"income")) {out.errors.push({line,message:"Category type does not match transaction"});return;}
     if (!methods.includes(paymentMethod)) {out.errors.push({line,message:"Unknown payment method"});return;}
     if (type==="transfer" && (!toAccountId || !exist(state.accounts,toAccountId) || toAccountId===accountId)) {out.errors.push({line,message:"Transfer requires a different valid destination account"});return;}
     if (type==="adjustment" && direction!=="in" && direction!=="out") {out.errors.push({line,message:"Adjustment needs direction in or out"});return;}
@@ -178,8 +185,8 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
       direction:type==="adjustment" ? direction as "in"|"out" : undefined,
       paymentMethod,
       description:val(r,"description")||"Imported demo entry",
-      reference:rawReference||undefined,status,
-      tags:["imported"],createdAt:new Date().toISOString(),
+      reference:rawReference||undefined,notes:val(r,"notes")||undefined,status,
+      tags:val(r,"tags")?val(r,"tags").split("|").map(x=>x.trim()).filter(Boolean).slice(0,20):["imported"],createdAt:new Date().toISOString(),
     });
   });
   return out;
