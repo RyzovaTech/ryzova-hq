@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { financeReviewTotals, monthComparison, monthlyReview, reviewPeriod } from "@/lib/hq/finance-reports";
 import { pctChange } from "@/lib/hq/money";
+import { currentRate } from "@/lib/hq/calc";
 import { todayISO, toISO } from "@/lib/hq/dates";
 import { downloadCSV } from "@/lib/hq/csv";
 import type { HQState } from "@/lib/hq/types";
@@ -18,7 +19,8 @@ export function FinanceReview({state}:{state:HQState}) {
  const lastYearEnd=toISO(new Date(year-1,monthNumber,0));
  const annual=useMemo(()=>({current:reviewPeriod(state,{from:year+"-01-01",to:review.current.to},year+" YTD"),lastYear:reviewPeriod(state,{from:(year-1)+"-01-01",to:lastYearEnd},(year-1)+" YTD")}),[state,year,lastYearEnd,review.current.to]);
  const display=(n:number)=>displayMoney(state,n,true);
- const chartData=history.map(x=>({month:x.label,revenue:x.revenue/100,expenses:x.expenses/100,profit:x.profit/100,cashIn:x.cashIn/100,cashOut:x.cashOut/100}));
+ const displayRate=currentRate(state,state.reportingCurrency,state.ui.displayCurrency);
+ const chartData=history.map(x=>({month:x.label,revenue:x.revenue/100*displayRate,expenses:x.expenses/100*displayRate,profit:x.profit/100*displayRate,cashIn:x.cashIn/100*displayRate,cashOut:x.cashOut/100*displayRate}));
  const diff=(now:number,old:number)=>{
    const n=pctChange(now,old);
    return n===null?"— (no prior baseline)":(n>0?"+":"")+n.toFixed(1)+"%";
@@ -63,21 +65,21 @@ export function FinanceReview({state}:{state:HQState}) {
      </div>
    </Card>
    <div className="grid gap-4 xl:grid-cols-2">
-     <Card className="p-5 sm:p-6"><CardTitle title="12-month income statement trend" subtitle="Revenue, expenses and profit shown in LKR major units; includes unpaid records."/>
+     <Card className="p-5 sm:p-6"><CardTitle title="12-month income statement trend" subtitle={"Revenue, expenses and profit in "+state.ui.displayCurrency+" (sample display FX); includes unpaid records."}/>
        <div className="mt-6 h-[260px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{top:5,right:5,bottom:5,left:-15}}>
-         <CartesianGrid vertical={false} strokeOpacity={.12}/><XAxis dataKey="month" tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><YAxis tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false} tickFormatter={v=>Number(v).toLocaleString("en-US",{notation:"compact"})}/><Tooltip contentStyle={{background:"#142339",color:"#fff",border:"1px solid #344158",borderRadius:12}} formatter={v=>Number(v??0).toLocaleString("en-US",{style:"currency",currency:"LKR"})}/><Legend wrapperStyle={{fontSize:10}}/><Line type="monotone" dataKey="revenue" name="Revenue" stroke="#D7B677" strokeWidth={2} dot={false}/><Line type="monotone" dataKey="expenses" name="Expenses" stroke="#79A5DA" dot={false}/><Line type="monotone" dataKey="profit" name="Profit" stroke="#76C3A3" dot={false}/>
+         <CartesianGrid vertical={false} strokeOpacity={.12}/><XAxis dataKey="month" tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><YAxis tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false} tickFormatter={v=>Number(v).toLocaleString("en-US",{notation:"compact"})}/><Tooltip contentStyle={{background:"#142339",color:"#fff",border:"1px solid #344158",borderRadius:12}} formatter={v=>Number(v??0).toLocaleString("en-US",{style:"currency",currency:state.ui.displayCurrency})}/><Legend wrapperStyle={{fontSize:10}}/><Line type="monotone" dataKey="revenue" name="Revenue" stroke="#D7B677" strokeWidth={2} dot={false}/><Line type="monotone" dataKey="expenses" name="Expenses" stroke="#79A5DA" dot={false}/><Line type="monotone" dataKey="profit" name="Profit" stroke="#76C3A3" dot={false}/>
        </LineChart></ResponsiveContainer></div>
      </Card>
-     <Card className="p-5 sm:p-6"><CardTitle title="12-month cash flows" subtitle="Actual paid movements only. Internal transfers net to zero."/>
+     <Card className="p-5 sm:p-6"><CardTitle title="12-month cash flows" subtitle={"Actual paid movements in "+state.ui.displayCurrency+". Internal transfers net to zero."}/>
        <div className="mt-6 h-[260px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} margin={{top:5,right:5,bottom:5,left:-15}}>
-         <CartesianGrid vertical={false} strokeOpacity={.12}/><XAxis dataKey="month" tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><YAxis tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false} tickFormatter={v=>Number(v).toLocaleString("en-US",{notation:"compact"})}/><Tooltip contentStyle={{background:"#142339",color:"#fff",border:"1px solid #344158",borderRadius:12}} formatter={v=>Number(v??0).toLocaleString("en-US",{style:"currency",currency:"LKR"})}/><Legend wrapperStyle={{fontSize:10}}/><Bar dataKey="cashIn" name="Cash in" fill="#D7B677" radius={[4,4,0,0]}/><Bar dataKey="cashOut" name="Cash out" fill="#79A5DA" radius={[4,4,0,0]}/>
+         <CartesianGrid vertical={false} strokeOpacity={.12}/><XAxis dataKey="month" tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false}/><YAxis tick={{fontSize:10,fill:"var(--muted-foreground)"}} axisLine={false} tickFormatter={v=>Number(v).toLocaleString("en-US",{notation:"compact"})}/><Tooltip contentStyle={{background:"#142339",color:"#fff",border:"1px solid #344158",borderRadius:12}} formatter={v=>Number(v??0).toLocaleString("en-US",{style:"currency",currency:state.ui.displayCurrency})}/><Legend wrapperStyle={{fontSize:10}}/><Bar dataKey="cashIn" name="Cash in" fill="#D7B677" radius={[4,4,0,0]}/><Bar dataKey="cashOut" name="Cash out" fill="#79A5DA" radius={[4,4,0,0]}/>
        </BarChart></ResponsiveContainer></div>
      </Card>
    </div>
    <Card className="p-5 sm:p-6">
-     <div className="flex flex-wrap items-center justify-between gap-3"><CardTitle title="Cash reconciliation" subtitle={"As of "+review.current.to+" — all accounts shown in reporting LKR"} /><span className={"text-xs font-medium "+(accounts.reconciled?"text-positive":"text-negative")}>{accounts.reconciled?"Account and ledger totals agree":"Review required — totals do not agree"}</span></div>
+     <div className="flex flex-wrap items-center justify-between gap-3"><CardTitle title="Cash reconciliation" subtitle={"As of "+review.current.to+" — balances displayed in "+state.ui.displayCurrency} /><span className={"text-xs font-medium "+(accounts.reconciled?"text-positive":"text-negative")}>{accounts.reconciled?"Account and ledger totals agree":"Review required — totals do not agree"}</span></div>
      <div className="mt-5 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-       {accounts.accounts.map(a=><div key={a.id} className="flex items-center justify-between rounded-xl border border-border/60 px-3 py-3 text-xs"><div><p className="font-medium">{a.name}</p><p className="mt-1 text-[10px] text-muted-foreground">{a.type} · {a.currency} · reported in LKR</p></div><span className="font-semibold">{display(a.balanceMinor)}</span></div>)}
+       {accounts.accounts.map(a=><div key={a.id} className="flex items-center justify-between rounded-xl border border-border/60 px-3 py-3 text-xs"><div><p className="font-medium">{a.name}</p><p className="mt-1 text-[10px] text-muted-foreground">{a.type} · {a.currency} · reporting basis {state.reportingCurrency}</p></div><span className="font-semibold">{display(a.balanceMinor)}</span></div>)}
      </div>
      <p className="mt-4 text-xs text-muted-foreground">Account total: <strong className="text-foreground">{display(accounts.fromAccounts)}</strong> · Company ledger total: <strong className="text-foreground">{display(accounts.fromLedger)}</strong>. Historical FX conversions are frozen at save time. This is a demo reconciliation, not a bank statement match.</p>
    </Card>
