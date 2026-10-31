@@ -99,7 +99,7 @@ export function newId(prefix: string) {
 function update(mutator: (s: HQState) => HQState, log?: Omit<ActivityEntry, "id" | "at" | "actor">) {
   let next = mutator(state);
   if (log) {
-    const entry: ActivityEntry = { id: newId("act"), at: new Date().toISOString(), actor: "Founder (demo)", ...log };
+    const entry: ActivityEntry = { id: newId("act"), at: new Date().toISOString(), actor: cloudActive?"HQ founder (client activity)":"Founder (demo)", ...log };
     next = { ...next, activity: [entry, ...next.activity].slice(0, 400) };
   }
   state = next;
