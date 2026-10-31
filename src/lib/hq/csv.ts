@@ -4,7 +4,7 @@ import { convertMinor, minorToInput, parseAmountToMinor } from "./money";
 function esc(v: unknown): string {
   const original = v == null ? "" : String(v);
   // Protect Excel and other spreadsheet clients against CSV formula injection.
-  const s = /^[\\s]*[=+@]/.test(original) || /^[\\s]*-[^0-9]/.test(original) ? "\u0027" + original : original;
+  const s = /^\s*[=+@]/.test(original) || /^\s*-[^0-9]/.test(original) ? "\u0027" + original : original;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
