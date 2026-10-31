@@ -5,12 +5,15 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createSeed, DEFAULT_WIDGETS } from "./seed";
+import { migrateBrowserDemoState } from "./store";
 import type { HQState } from "./types";
 
 const envUrl: string = import.meta.env.VITE_HQ_SUPABASE_URL ?? "";
 const envKey: string = import.meta.env.VITE_HQ_SUPABASE_PUBLISHABLE_KEY ?? "";
 
-export const cloudMode = envUrl.trim() !== "" || envKey.trim() !== "";
+// Any production build MUST present Auth, even when configuration is missing.
+// Local development may still run fictional demo when both variables are blank.
+export const cloudMode = import.meta.env.PROD || envUrl.trim() !== "" || envKey.trim() !== "";
 export const cloudConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(envUrl.trim()) && envKey.startsWith("sb_publishable_");
 
 let client: SupabaseClient | null = null;
@@ -47,6 +50,11 @@ export function createEmptyWorkspace(): HQState {
     budgets: [],
     products: [],
     projects: [],
+    clients: [],
+    reminders: [],
+    automationRules: seed.automationRules.map(rule=>({...rule})),
+    operatingReviews: [],
+    integrationReferences: [],
     metrics: [],
     valuations: [],
     tasks: [],
@@ -69,7 +77,16 @@ function validateDocument(value: unknown): HQState {
   if (!Array.isArray(candidate.transactions) || !Array.isArray(candidate.products) || !candidate.ui || !Array.isArray(candidate.categories) || typeof candidate.version !== "number") {
     throw new Error("Cloud HQ document schema is invalid. Nothing was overwritten.");
   }
-  return candidate as HQState;
+  if(!Array.isArray(candidate.projects) || !Array.isArray(candidate.tasks) || !Array.isArray(candidate.metrics) ||
+     !Array.isArray(candidate.valuations) || !Array.isArray(candidate.rates) || !Array.isArray(candidate.recurring) ||
+     !Array.isArray(candidate.accounts) || !Array.isArray(candidate.milestones) || !Array.isArray(candidate.notes) ||
+     !Array.isArray(candidate.budgets) || !Array.isArray(candidate.activity) || !Array.isArray(candidate.charts) ||
+     !Array.isArray(candidate.goals) || !Array.isArray(candidate.links) || !Array.isArray(candidate.productCategories) ||
+     !Array.isArray(candidate.businessUnits) || !Array.isArray(candidate.currencies)) {
+       throw new Error("Incomplete HQ cloud data. No local demo values will be inserted.");
+     }
+  // Schema additive migration; does NOT import the browser's demo records.
+  return migrateBrowserDemoState(candidate as HQState);
 }
 
 export async function verifyOwner(userId: string): Promise<boolean> {
