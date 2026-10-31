@@ -5,7 +5,7 @@ import type { HQState, Product, ProductMetricSnapshot, ProductStatus } from "@/l
 import { latestMetric, latestValuation, productFinancials, timeSeries } from "@/lib/hq/calc";
 import { fmtDate, suggestGrouping, todayISO } from "@/lib/hq/dates";
 import { formatNumber } from "@/lib/hq/money";
-import { hq, newId } from "@/lib/hq/store";
+import { hq, isCloudMode, newId } from "@/lib/hq/store";
 import { PRODUCT_STATUSES } from "@/lib/hq/constants";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
 
@@ -76,7 +76,7 @@ export function Products({state,focusProductId}:{state:HQState;focusProductId?:s
        <div className="grid gap-3 sm:grid-cols-2"><FormField label="Website URL"><input className={inputClass} type="url" placeholder="https://" value={draft.website} onChange={e=>setDraft({...draft,website:e.target.value})}/></FormField><FormField label="Repository URL"><input className={inputClass} type="url" placeholder="https://" value={draft.repository} onChange={e=>setDraft({...draft,repository:e.target.value})}/></FormField></div>
        <FormField label="Owner"><input className={inputClass} value={draft.owner} onChange={e=>setDraft({...draft,owner:e.target.value})}/></FormField>
        <FormField label="Notes"><textarea className={inputClass+" !h-20 resize-y py-2"} value={draft.notes} onChange={e=>setDraft({...draft,notes:e.target.value})}/></FormField>
-       <p className="text-[11px] text-muted-foreground">Demo only; this edit stays in the current browser.</p>
+       <p className="text-[11px] text-muted-foreground">{isCloudMode()?"This product is saved to the private HQ cloud workspace.":"Demo only; this edit stays in the current browser."}</p>
        {error&&<p role="alert" className="text-xs text-negative">{error}</p>}
        <div className="flex justify-between gap-2"><button type="button" onClick={()=>setDraft(null)} className={buttonSecondary}>Cancel</button><button type="submit" className={buttonPrimary}><Check size={14}/> Save product</button></div>
       </form>
