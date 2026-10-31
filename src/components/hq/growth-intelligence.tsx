@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowUpRight, Download, Pencil, Plus, Trash2, UsersRound, X } from "lucide-react";
 import { BIChart } from "./bi-chart";
-import { buildChart, chartSourceFor, growthScore, growthTotals } from "@/lib/hq/intelligence";
+import { buildChart, chartSourceFor, growthScore } from "@/lib/hq/intelligence";
 import { validDate } from "@/lib/hq/portfolio";
 import { downloadCSV } from "@/lib/hq/csv";
 import { formatNumber } from "@/lib/hq/money";
@@ -33,7 +33,14 @@ export function GrowthIntelligence({state,go}:{state:HQState;go:(p:string)=>void
  const selectedMonth=Number(asOf.slice(5,7));
  const cutoff=new Date(selectedYear,selectedMonth,0).getFullYear()+"-"+String(selectedMonth).padStart(2,"0")+"-"+String(new Date(selectedYear,selectedMonth,0).getDate()).padStart(2,"0");
  const scores=growthScore(state,cutoff).filter(x=>!productFilter||x.productId===productFilter);
- const totals=growthTotals(state,cutoff);
+ const totals={
+  sumMAU:scores.reduce((sum,x)=>sum+(x.mau??0),0),
+  sumPaid:scores.reduce((sum,x)=>sum+(x.paidUsers??0),0),
+  sumNew:scores.reduce((sum,x)=>sum+(x.newRegistrations??0),0),
+  coveredProducts:scores.filter(x=>x.date!==null).length,
+  retentionCoverage:scores.filter(x=>x.retention!==null).length,
+  churnCoverage:scores.filter(x=>x.churn!==null).length,
+ };
  const chart:ChartConfiguration=useMemo(()=>({
    id:"growth-view",name:metric.toUpperCase()+" across recorded months",source:chartSourceFor(metric),metric,dimension:"time",grouping:"month",chartType:"area",
    dateRange:"custom",currency:state.ui.displayCurrency,filters:{productId:productFilter||undefined},onDashboard:false,createdAt:"demo",
