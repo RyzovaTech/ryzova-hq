@@ -62,7 +62,8 @@ export default function AuthGate() {
     if(!cloudMode)return;
     void assess();
     const api=getCloudClient();
-    const {data:{subscription}}=api.auth.onAuthStateChange((_event)=>{
+    const {data:{subscription}}=api.auth.onAuthStateChange((event)=>{
+      if(event==="SIGNED_OUT") {checkCounter.current++;setDoc(null);setStage("login");return;}
       // Postpone async Auth API calls so they do not deadlock inside the callback.
       queueMicrotask(()=>void assess());
     });
