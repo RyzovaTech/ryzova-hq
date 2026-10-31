@@ -32,7 +32,9 @@ export function FinanceControls({state}:{state:HQState}) {
  const saveAccount=(e:FormEvent)=>{e.preventDefault();if(!newAccount)return;const opening=safeMinor(newAccount.opening);
    if(!newAccount.name.trim()||newAccount.name.trim().length>90||opening===null){setNotice("Enter a name and non-negative valid opening balance.");return;}
    const previous=state.accounts.find(a=>a.id===newAccount.id);
-   const converted=Math.round(opening*currentRate(state,newAccount.currency,state.reportingCurrency));
+   const datedRate=rateForDate(state,newAccount.currency,state.reportingCurrency,todayISO());
+   if(!previous&&datedRate===null){setNotice("No historical FX rate exists for this currency today. Add a manual rate first.");return;}
+   const converted=Math.round(opening*(datedRate??1));
    if(!previous&&(!Number.isSafeInteger(converted)||converted<0)){setNotice("Opening amount is too large for safe reporting.");return;}
    const item:Account=previous?{...previous,name:newAccount.name.trim(),type:newAccount.type}:{id:newId("acc"),name:newAccount.name.trim(),type:newAccount.type,currency:newAccount.currency,openingBalanceMinor:converted};
    hq.upsert("accounts",item);setNewAccount(null);setNotice("Demo account saved. Existing currency and opening balance remain unchanged.");
