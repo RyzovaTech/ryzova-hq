@@ -236,6 +236,60 @@ export interface Milestone {
   description?: string | undefined;
 }
 
+/** In-app reminder. No background push, delivery guarantee, or external notification. */
+export interface HQReminder {
+  id: Id;
+  title: string;
+  dueDate: ISODate;
+  priority: Priority;
+  completed: boolean;
+  details?: string | undefined;
+  productId?: Id | undefined;
+  projectId?: Id | undefined;
+  snoozedUntil?: ISODate | undefined;
+  createdAt: string;
+}
+
+export type HQAutomationKind = "task_due" | "milestone_due" | "invoice_overdue" | "budget_warning" | "weekly_review";
+export interface HQAutomationRule {
+  id: Id;
+  kind: HQAutomationKind;
+  title: string;
+  enabled: boolean;
+  /** Days of advance notice, for task and milestone kinds only. */
+  leadDays: number;
+  /** Budget spending trigger as percent, for budget_warning only. */
+  thresholdPct?: number | undefined;
+}
+
+export interface HQOperatingReview {
+  id: Id;
+  weekStart: ISODate; // ISO Monday
+  createdAt: string;
+  wins: string;
+  challenges: string;
+  nextFocus: string;
+  /** Frozen at time of review, never a promise about future cash. */
+  revenueMinor: number;
+  expensesMinor: number;
+  profitMinor: number;
+  completedTasks: number;
+  openTasks: number;
+}
+
+/** A manual reference. NOT a connected GitHub/Vercel account or live API health check. */
+export interface HQIntegrationReference {
+  id: Id;
+  provider: "github" | "vercel";
+  label: string;
+  url: string;
+  productId?: Id | undefined;
+  lastReviewedAt?: string | undefined;
+  manualHealth: "unknown" | "reviewed_ok" | "needs_attention";
+  notes?: string | undefined;
+  createdAt: string;
+}
+
 export interface Goal {
   id: Id;
   title: string;
@@ -414,6 +468,10 @@ export interface HQState {
   tasks: Task[];
   milestones: Milestone[];
   goals: Goal[];
+  reminders: HQReminder[];
+  automationRules: HQAutomationRule[];
+  operatingReviews: HQOperatingReview[];
+  integrationReferences: HQIntegrationReference[];
   notes: Note[];
   links: QuickLink[];
   activity: ActivityEntry[];
