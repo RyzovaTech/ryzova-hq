@@ -5,6 +5,7 @@ import { activeUsers, alerts, byBusinessUnit, cashBalance, currentRate, expenses
 import { previousRange, suggestGrouping, fmtDate } from "@/lib/hq/dates";
 import { pctChange } from "@/lib/hq/money";
 import { Card, CardTitle, displayMoney, Empty, MetricCard, Status, buttonSecondary } from "./shared";
+import { isCloudMode } from "@/lib/hq/store";
 
 const palette = ["#D7B677", "#79A5DA", "#7DB5A2", "#D88A85", "#AA95D3", "#8B9BAC"];
 const moneyTick = (v: number) => v >= 1000000 ? (v / 1000000).toFixed(1) + "m" : v >= 1000 ? Math.round(v / 1000) + "k" : String(Math.round(v));
@@ -98,7 +99,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
         {visible("milestones") && <Card className="p-5 sm:p-6"><CardTitle title="Upcoming milestones" subtitle="Key dates across Ryzova" action={<CalendarClock size={17} className="text-gold"/>}/><div className="mt-5 space-y-3">{upcoming.map(m=><div className="flex justify-between gap-3 text-xs" key={m.id}><span className="truncate">{m.title}</span><span className="whitespace-nowrap text-muted-foreground">{fmtDate(m.date,"d MMM")}</span></div>)}{!upcoming.length&&<Empty title="No upcoming milestones" detail="Add milestones in Operations later."/>}</div></Card>}
         {visible("transactions") && <Card className="p-5 sm:p-6"><CardTitle title="Recent entries" subtitle="Latest recorded transactions" action={<button onClick={()=>go("finance")} className="text-xs text-gold hover:underline">All entries <ArrowRight size={12} className="inline"/></button>}/><div className="mt-4 divide-y divide-border/60">{recent.map(t=><div className="flex items-center justify-between gap-3 py-3" key={t.id}><div className="min-w-0"><p className="truncate text-xs font-medium">{t.description}</p><p className="mt-1 text-[10px] text-muted-foreground">{fmtDate(t.date)} · {t.type.replaceAll("_"," ")}</p></div><p className={`whitespace-nowrap text-xs font-semibold ${t.type==="income"?"text-positive":t.type==="expense"?"text-negative":""}`}>{displayMoney(state,t.reportingAmountMinor,true)}</p></div>)}</div></Card>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/40 px-5 py-4 text-[11px] text-muted-foreground"><span>DEMO DATA ONLY · Not connected to live payments, analytics or private accounts.</span><button onClick={()=>go("finance")} className={buttonSecondary+" !h-8 !text-[11px]"}>Manage records <ArrowRight size={12}/></button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/40 px-5 py-4 text-[11px] text-muted-foreground"><span>{isCloudMode()?"Private owner workspace · Manual records only. Live provider integrations are not connected.":"DEMO DATA ONLY · Not connected to live payments, analytics or private accounts."}</span><button onClick={()=>go("finance")} className={buttonSecondary+" !h-8 !text-[11px]"}>Manage records <ArrowRight size={12}/></button></div>
     </div>
   );
 }
