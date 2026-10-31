@@ -113,3 +113,22 @@ The `feature/phase2-financial-control` branch adds:
 **Single-merge instruction:** Phase 3 changes are on the SAME Draft PR #3 as Phase 2. Do not merge it with `main` yet. Phase 1 secure foundation PR #2 still needs to be integrated and verified, and later phases will be assembled into a combined integration branch. Only perform the final single merge after all agreed work, typecheck/tests/build/security acceptance, and explicit founder approval.
 
 **Verification:** New code and tests are committed, but automated `tsc`, Vitest, build and functional preview are **not yet verified** because current GitHub Actions jobs fail before executing steps and Vercel deployment requests hit daily quota. These are release blockers, not passed checks. The current public-facing `ryzova-hq.vercel.app` preview does **not** include Phase 2/3 unmerged changes.
+
+
+### Phase 4 — Advanced Business Intelligence (implemented in Draft PR #3; verification pending)
+
+**Detailed guide:** [Phase 4 BI implementation, formulas and manual acceptance](docs/PHASE4_INTELLIGENCE.md)
+
+- Analytics summary: business-unit revenue, expenses, net contribution and net margin derived from one financial ledger.
+- Recurring revenue forecasts: MRR, ARR = forecast MRR × 12, recurring costs and net monthly planning projection. These estimates are **not** actual booked or paid income.
+- **Chart Studio:** create/edit/delete saved graphs; line, bar, area and donut types, source/metric, dimensions (time/product/category/business unit), date grouping, filters, currency, CSV and Overview pinning.
+- Financial/usage custom charts: transaction metrics, manual user metrics, valuations and point-in-time recurring commitments; chart compatibility checks prevent unsupported combinations.
+- Users & Growth: product MAU/DAU/WAU, paying/registered users, registrations, previous **recorded month** growth, manual optional retention and churn with no inferred missing values, historical snapshots and CSV.
+- Valuation editor: manual estimate or formula scenario with transparent assumptions, annual revenue/multiple/margin/growth/risk discount, optional product valuation and confidence/source/date.
+- Founder report: explainable source-labelled alerts, product financial matrix, recurring forecasts, selected-month comparisons, 12-month review and CSV.
+- Overview displays up to 8 manually pinned custom charts.
+- Domain regression tests: `src/lib/hq/intelligence.test.ts`, UI smoke tests: `src/components/hq/phase4.test.tsx`.
+
+**Company valuation is never computed as the sum of product estimates.** Summed product user metrics may count a person repeatedly, since cross-product identifiers do not exist. Retention/churn requires independent measurement; missing values are **Not recorded** rather than zero. Product profit only includes linked costs, not arbitrarily allocated company overhead.
+
+**Release gates:** Phase 1 authentication, MFA, production database and RLS remain a separate unverified PR #2. Automated TypeScript/tests/build and manual UI acceptance remain **unverified** because GitHub Actions jobs have not run and Vercel deployment requests return HTTP 402 quota limits. The Phase 2/3/4 branch is browser-local with fictional demo data. Never enter real finances/contacts. No Phase 2/3/4 changes are merged or deployed on the live `main` site; perform the **single final merge** only on explicit founder approval once all phases and security checks have passed.
