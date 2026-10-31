@@ -5,6 +5,7 @@ import { activeUsers, alerts, byBusinessUnit, cashBalance, currentRate, expenses
 import { previousRange, suggestGrouping, fmtDate } from "@/lib/hq/dates";
 import { pctChange } from "@/lib/hq/money";
 import { Card, CardTitle, displayMoney, Empty, MetricCard, Status, buttonSecondary } from "./shared";
+import { BIChart } from "./bi-chart";
 
 const palette = ["#D7B677", "#79A5DA", "#7DB5A2", "#D88A85", "#AA95D3", "#8B9BAC"];
 const moneyTick = (v: number) => v >= 1000000 ? (v / 1000000).toFixed(1) + "m" : v >= 1000 ? Math.round(v / 1000) + "k" : String(Math.round(v));
@@ -98,6 +99,13 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
         {visible("milestones") && <Card className="p-5 sm:p-6"><CardTitle title="Upcoming milestones" subtitle="Key dates across Ryzova" action={<CalendarClock size={17} className="text-gold"/>}/><div className="mt-5 space-y-3">{upcoming.map(m=><div className="flex justify-between gap-3 text-xs" key={m.id}><span className="truncate">{m.title}</span><span className="whitespace-nowrap text-muted-foreground">{fmtDate(m.date,"d MMM")}</span></div>)}{!upcoming.length&&<Empty title="No upcoming milestones" detail="Add milestones in Operations later."/>}</div></Card>}
         {visible("transactions") && <Card className="p-5 sm:p-6"><CardTitle title="Recent entries" subtitle="Latest recorded transactions" action={<button onClick={()=>go("finance")} className="text-xs text-gold hover:underline">All entries <ArrowRight size={12} className="inline"/></button>}/><div className="mt-4 divide-y divide-border/60">{recent.map(t=><div className="flex items-center justify-between gap-3 py-3" key={t.id}><div className="min-w-0"><p className="truncate text-xs font-medium">{t.description}</p><p className="mt-1 text-[10px] text-muted-foreground">{fmtDate(t.date)} · {t.type.replaceAll("_"," ")}</p></div><p className={`whitespace-nowrap text-xs font-semibold ${t.type==="income"?"text-positive":t.type==="expense"?"text-negative":""}`}>{displayMoney(state,t.reportingAmountMinor,true)}</p></div>)}</div></Card>}
       </div>
+      {state.charts.some(c=>c.onDashboard)&&<section className="space-y-3">
+       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[.22em] text-gold">Founder charts</p><h2 className="mt-1 text-lg font-semibold">Pinned business insights</h2></div><button className="text-xs text-gold hover:underline" onClick={()=>go("analytics")}>Manage charts <ArrowRight size={13} className="inline"/></button></div>
+       <div className="grid gap-4 lg:grid-cols-2">
+        {state.charts.filter(c=>c.onDashboard).slice(0,8).map(c=><Card key={c.id} className="min-w-0 p-5"><CardTitle title={c.name} subtitle={c.dimension.replaceAll("_"," ")+" · "+c.dateRange+" · "+c.metric.replaceAll("_"," ")}/><div className="mt-4"><BIChart state={state} configuration={c} height={230}/></div></Card>)}
+       </div>
+       {state.charts.filter(c=>c.onDashboard).length>8&&<p className="text-[11px] text-muted-foreground">Showing first 8 pinned charts; manage the rest in Analytics.</p>}
+      </section>}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/40 px-5 py-4 text-[11px] text-muted-foreground"><span>DEMO DATA ONLY · Not connected to live payments, analytics or private accounts.</span><button onClick={()=>go("finance")} className={buttonSecondary+" !h-8 !text-[11px]"}>Manage records <ArrowRight size={12}/></button></div>
     </div>
   );
