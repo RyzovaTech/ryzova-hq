@@ -76,7 +76,7 @@ export function FounderDecisionReport({state}:{state:HQState}){
   <div className="grid gap-3 sm:grid-cols-3">
    <Card className="p-5"><p className="text-xs text-muted-foreground">Selected month revenue</p><p className="mt-2 text-2xl font-semibold">{displayMoney(state,compare.current.revenue,true)}</p><p className="mt-2 text-[11px] text-muted-foreground">MoM change: {change===null?"No baseline":(change>0?"+":"")+change.toFixed(1)+"%"}</p></Card>
    <Card className="p-5"><p className="text-xs text-muted-foreground">Selected month net contribution</p><p className="mt-2 text-2xl font-semibold">{displayMoney(state,compare.current.profit,true)}</p><p className="mt-2 text-[11px] text-muted-foreground">Includes unpaid recorded items</p></Card>
-   <Card className="p-5"><p className="text-xs text-muted-foreground">Cash received (net refunds)</p><p className="mt-2 text-2xl font-semibold">{displayMoney(state,compare.current.cashIn,true)}</p><p className="mt-2 text-[11px] text-muted-foreground">Cash movements and profit are different</p></Card>
+   <Card className="p-5"><p className="text-xs text-muted-foreground">Paid cash inflows (all sources)</p><p className="mt-2 text-2xl font-semibold">{displayMoney(state,compare.current.cashIn,true)}</p><p className="mt-2 text-[11px] text-muted-foreground">Includes capital/adjustments; not equal to customer revenue or profit</p></Card>
   </div>
   <Card className="p-5 sm:p-6"><CardTitle title="Founder attention queue" subtitle="Rule-based signals from records — verify against real evidence before acting."/>
    <div className="mt-4 space-y-2">{signals.map(s=><div key={s.id} className="flex gap-3 rounded-xl border border-border/70 p-3.5">
