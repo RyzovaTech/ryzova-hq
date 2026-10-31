@@ -132,3 +132,19 @@ The `feature/phase2-financial-control` branch adds:
 **Company valuation is never computed as the sum of product estimates.** Summed product user metrics may count a person repeatedly, since cross-product identifiers do not exist. Retention/churn requires independent measurement; missing values are **Not recorded** rather than zero. Product profit only includes linked costs, not arbitrarily allocated company overhead.
 
 **Release gates:** Phase 1 authentication, MFA, production database and RLS remain a separate unverified PR #2. Automated TypeScript/tests/build and manual UI acceptance remain **unverified** because GitHub Actions jobs have not run and Vercel deployment requests return HTTP 402 quota limits. The Phase 2/3/4 branch is browser-local with fictional demo data. Never enter real finances/contacts. No Phase 2/3/4 changes are merged or deployed on the live `main` site; perform the **single final merge** only on explicit founder approval once all phases and security checks have passed.
+
+
+### Phase 5 — Founder Desk, In-App Automation & Integration Readiness (source delivered; validation pending)
+
+**Developer documentation:** [Phase 5 founder workspace, limitations and QA checklist](docs/PHASE5_FOUNDER_WORKSPACE.md).
+
+- Replaces minimal Operations cards with the comprehensive **Founder Desk** under the existing `#operations` route: Today, Tasks & reminders, Goals & notes, Weekly reviews, Automation rules, Integrations.
+- Daily briefing uses the **same** `state.tasks` as Product and Studio workstreams. Shows open/blocked/late tasks, due reminders and rule-based attention signals on Founder Desk and Overview.
+- Manual reminder CRUD, due dates, priorities, complete/snooze, product/project associations; user can promote a rule signal into **one** reminder by source key.
+- Founder goals and pinned notes CRUD, validated HTTPS quick links, weekly Monday-based operating review capture and CSV export (snapshot figures from existing demo ledger).
+- In-app rule switches for approaching tasks, milestone deadlines, overdue invoices, monthly budget thresholds and missing weekly reviews. **Rules are evaluated only while HQ is open**, never run in the background; no emails, SMS or push delivery.
+- GitHub/Vercel cards intentionally show **Not connected**, with safe manually reviewed URL/reference management (no API secrets, no false live statuses). Real provider integrations require the unmerged Phase 1 secure backend, server-side OAuth, scoped authorization, encrypted credentials, webhook verification and rate-limited scheduled checks.
+- Additive migration for old version-3 browser demo states, preserving previously edited products, tasks, Studio clients, finance and charts.
+- Unit tests in `src/lib/hq/founder-ops.test.ts` and UI smoke coverage in `src/components/hq/phase5.test.tsx`.
+
+**Do not use for real business records:** HQ is still browser-local fictional demo data; server-side private auth, MFA, cloud sync, RLS and backups are pending integration. Automated typecheck/tests/build and Vercel preview remain **unverified** due to GitHub Actions job-start failures and Vercel HTTP 402 daily deployment quota. Draft PR #3 remains unmerged. The user requested ONE final merge only when all phases are complete, combined and validated, with explicit founder approval.
