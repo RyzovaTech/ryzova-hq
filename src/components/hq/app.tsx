@@ -3,6 +3,7 @@ import { Activity, ArrowRight, Bell, BookOpenText, Boxes, BriefcaseBusiness, Cha
 import type { LucideIcon } from "lucide-react";
 import { useHQ, hq, hydrateFromStorage } from "@/lib/hq/store";
 import { alerts } from "@/lib/hq/calc";
+import { dueReminders } from "@/lib/hq/founder-ops";
 import { RANGE_LABELS, resolveRange } from "@/lib/hq/dates";
 import type { DateRangePreset } from "@/lib/hq/types";
 import { Overview } from "./overview";
@@ -20,7 +21,7 @@ const sections: { section: Section; label: string; icon: LucideIcon; group: "mai
  {section:"analytics",label:"Analytics",icon:ChartNoAxesCombined,group:"insights",hint:"Performance by division"},
  {section:"growth",label:"Users & Growth",icon:UsersRound,group:"insights",hint:"Manual user metrics"},
  {section:"valuations",label:"Valuations",icon:Gem,group:"insights",hint:"Scenario estimates"},
- {section:"operations",label:"Operations",icon:Activity,group:"insights",hint:"Tasks and milestones"},
+ {section:"operations",label:"Founder Desk",icon:Activity,group:"insights",hint:"Priorities, reminders & reviews"},
  {section:"reports",label:"Reports",icon:BookOpenText,group:"system",hint:"Monthly reviews and exports"},
  {section:"activity",label:"Activity",icon:History,group:"system",hint:"Local change history"},
  {section:"settings",label:"Settings",icon:Settings2,group:"system",hint:"Preferences & demo data"},
@@ -49,7 +50,7 @@ export default function HQApp() {
    if(typeof window!=="undefined"&&window.location.hash!==`#${next}`)window.location.hash=next;
  };
  const addTransaction=()=>{setFinanceNonce(n=>n+1);go("finance")};
- const notices=alerts(state).length;
+ const notices=alerts(state).length + dueReminders(state).length;
  const matches=sections.filter(x=>[x.label,x.hint].join(" ").toLowerCase().includes(query.toLowerCase()));
  const productMatches=state.products.filter(x=>x.name.toLowerCase().includes(query.toLowerCase())).slice(0,4);
  const nav=(group:"main"|"insights"|"system")=>sections.filter(x=>x.group===group).map(({section,label,icon:Icon})=>
@@ -102,7 +103,7 @@ export default function HQApp() {
            <select aria-label="Date range" className="hidden h-10 max-w-[145px] rounded-xl border border-border bg-card px-3 text-[11px] text-foreground outline-none md:block" value={state.ui.dateRange.preset==="custom"?"30d":state.ui.dateRange.preset} onChange={e=>hq.setUI({dateRange:resolveRange(e.target.value as DateRangePreset)})}>{dateOptions.map(p=><option key={p} value={p}>{RANGE_LABELS[p]}</option>)}</select>
            <select aria-label="Display currency" className="h-10 rounded-xl border border-border bg-card px-2 text-[11px] font-semibold outline-none sm:px-3" value={state.ui.displayCurrency} onChange={e=>hq.setUI({displayCurrency:e.target.value})}>{state.currencies.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</select>
            <button title={state.ui.theme==="dark"?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle theme" className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:text-gold" onClick={()=>hq.setUI({theme:state.ui.theme==="dark"?"light":"dark"})}>{state.ui.theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}</button>
-           <button title={`${notices} active alerts`} aria-label={`${notices} alerts, open overview`} onClick={()=>go("overview")} className="relative hidden h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:text-gold sm:grid"><Bell size={17}/>{notices>0&&<span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gold"/>}</button>
+           <button title={`${notices} active alerts`} aria-label={`${notices} alerts, open overview`} onClick={()=>go("operations")} className="relative hidden h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:text-gold sm:grid"><Bell size={17}/>{notices>0&&<span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gold"/>}</button>
            <div className="relative">
              <button onClick={()=>setQuickMenu(v=>!v)} aria-expanded={quickMenu} className={buttonPrimary+" !h-10 !px-3 sm:!px-4"}><Plus size={17}/><span className="hidden sm:inline">Quick add</span><ChevronDown size={13} className="hidden sm:inline"/></button>
              {quickMenu&&<div className="absolute right-0 top-12 z-50 w-52 rounded-xl border border-border bg-card p-2 shadow-2xl"><button onClick={addTransaction} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><WalletCards size={15} className="text-gold"/> New transaction</button><button onClick={()=>go("products")} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><Boxes size={15} className="text-gold"/> Product portfolio</button><button onClick={()=>go("operations")} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><Activity size={15} className="text-gold"/> Founder tasks</button></div>}
