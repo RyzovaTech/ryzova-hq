@@ -3,7 +3,6 @@
  * Inputs are browser-only fictional records. Never treat a forecast as earned
  * revenue or a subjective value estimate as an independent company valuation.
  */
-import { format } from "date-fns";
 import { bucketKey, bucketKeys, bucketLabel, parse, resolveRange, todayISO } from "./dates";
 import { currentRate, monthlyEquivalent, pnl, scenarioEstimate, timeSeries } from "./calc";
 import { pctChange } from "./money";
@@ -165,7 +164,8 @@ export function growthScore(state:HQState,asOf:string=todayISO()):GrowthScore[]{
  return state.products.map(p=>{
   const snaps=state.metrics.filter(m=>m.productId===p.id&&m.period==="monthly"&&m.date<=asOf)
     .sort((a,b)=>b.date.localeCompare(a.date));
-  const last=snaps[0],prev=snaps[1];
+  const uniqueByMonth=snaps.filter((m,i,a)=>a.findIndex(x=>x.date.slice(0,7)===m.date.slice(0,7))===i);
+  const last=uniqueByMonth[0],prev=uniqueByMonth[1];
   const growth=last?.mau!==undefined&&prev?.mau!==undefined?pctChange(last.mau,prev.mau):null;
   return {productId:p.id,productName:p.name,date:last?.date??null,
    totalUsers:last?.totalUsers??null,dau:last?.dau??null,wau:last?.wau??null,mau:last?.mau??null,
