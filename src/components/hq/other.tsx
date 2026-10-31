@@ -8,11 +8,12 @@ import { hq, newId } from "@/lib/hq/store";
 import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
 import { AreaChart, Area, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Studio } from "./studio";
 
 export type OtherPage = "studio"|"analytics"|"growth"|"valuations"|"operations"|"reports"|"activity"|"settings";
 export function OtherSection({page,state,go}:{page:OtherPage;state:HQState;go:(page:string)=>void}) {
  switch(page){
-  case "studio": return <StudioSection state={state}/>;
+  case "studio": return <Studio state={state}/>;
   case "analytics": return <AnalyticsSection state={state}/>;
   case "growth": return <GrowthSection state={state} go={go}/>;
   case "valuations": return <ValuationSection state={state}/>;
@@ -21,10 +22,6 @@ export function OtherSection({page,state,go}:{page:OtherPage;state:HQState;go:(p
   case "activity": return <ActivitySection state={state}/>;
   case "settings": return <SettingsSection state={state}/>;
  }
-}
-function StudioSection({state}:{state:HQState}) {
- const total=pnl(state.transactions.filter(t=>t.businessUnitId==="bu-studio"));
- return <div><PageTitle eyebrow="Clients / Studio" title="Studio performance" subtitle="Client work, project delivery and maintenance revenue from demo records."/><div className="mb-6 grid gap-3 sm:grid-cols-3">{[["Revenue",total.revenue],["Expenses",total.expenses],["Net contribution",total.profit]].map(([k,v])=><Card className="p-5" key={String(k)}><p className="text-xs text-muted-foreground">{k}</p><p className="mt-3 text-2xl font-semibold">{displayMoney(state,Number(v),true)}</p></Card>)}</div><div className="grid gap-4 lg:grid-cols-2">{state.projects.map(p=>{const f=projectFinancials(state,p.id);return <Card className="p-6" key={p.id}><div className="flex items-start justify-between gap-3"><div><p className="text-lg font-semibold">{p.name}</p><p className="mt-1 text-xs text-muted-foreground">{p.client}</p></div><Status value={p.status}/></div><p className="mt-4 text-xs leading-relaxed text-muted-foreground">{p.description}</p><div className="mt-5 grid grid-cols-2 gap-4 border-t border-border/60 pt-4 text-xs">{[["Recorded revenue",f.revenue],["Outstanding",f.outstanding],["Net contribution",f.profit],["Not yet invoiced",f.unbilled]].map(([k,v])=><div key={String(k)}><p className="text-muted-foreground">{k}</p><p className="mt-1 font-semibold">{displayMoney(state,Number(v),true)}</p></div>)}</div><div className="mt-5 flex justify-between text-xs text-muted-foreground"><span>Delivery progress</span><span>{p.progress}%</span></div><div className="mt-2 h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-gold" style={{width:p.progress+"%"}}/></div></Card>})}</div></div>;
 }
 function AnalyticsSection({state}:{state:HQState}) {
  const unit=byBusinessUnit(state,state.ui.dateRange); const data=unit.map(u=>({name:u.name.replace("Ryzova ",""),revenue:u.revenue/100,expenses:u.expenses/100}));
