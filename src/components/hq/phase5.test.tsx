@@ -18,7 +18,8 @@ describe("Phase 5 Founder Desk screens",()=>{
   fireEvent.click(screen.getByRole("tab",{name:"Tasks & reminders"}));
   expect(screen.getByText("Founder tasks")).toBeInTheDocument();
   expect(screen.getByText("Reminders & follow-ups")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"Add"}).closest("section")?.querySelector("button")!);
+  fireEvent.click(screen.getAllByRole("button",{name:"Add"})[0]!);
+  expect(screen.getByRole("dialog",{name:"New founder task"})).toBeInTheDocument();
  });
  it("opens task editor with validation inputs",()=>{
   render(<FounderWorkspace state={sample()} go={()=>{}}/>);
