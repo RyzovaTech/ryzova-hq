@@ -179,4 +179,4 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
   return out;
 }
 
-export const CSV_TEMPLATE = "date,type,description,amount,currency,fx_rate,status,category,reference\\n2026-10-01,income,Sample subscription,120.00,USD,299.50,paid,Subscriptions,RZ-SAMPLE-01\\n2026-10-03,expense,Sample hosting,45000,LKR,,paid,Cloud & hosting,RZ-SAMPLE-02\\n";
+export const CSV_TEMPLATE = "date,type,description,amount,currency,fx_rate,status,category,reference\n2026-10-01,income,Sample subscription,120.00,USD,299.50,paid,Subscriptions,RZ-SAMPLE-01\n2026-10-03,expense,Sample hosting,45000,LKR,,paid,Cloud & hosting,RZ-SAMPLE-02\n";
