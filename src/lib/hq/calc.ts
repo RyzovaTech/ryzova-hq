@@ -149,6 +149,21 @@ export function currentRate(state: HQState, base: CurrencyCode, quote: CurrencyC
   return inverse ? 1 / inverse.rate : 1;
 }
 
+/**
+ * Returns the latest recorded historical rate on or before a transaction date.
+ * Never looks ahead at later FX samples. Null means a manual date-specific
+ * rate is required; callers must not quietly assume parity.
+ */
+export function rateForDate(state: HQState, base: CurrencyCode, quote: CurrencyCode, date: ISODate): number | null {
+  if (base===quote) return 1;
+  const direct=state.rates.filter(r=>r.base===base&&r.quote===quote&&r.rateDate<=date&&Number.isFinite(r.rate)&&r.rate>0)
+    .sort((a,b)=>b.rateDate.localeCompare(a.rateDate))[0];
+  if (direct)return direct.rate;
+  const inverse=state.rates.filter(r=>r.base===quote&&r.quote===base&&r.rateDate<=date&&Number.isFinite(r.rate)&&r.rate>0)
+    .sort((a,b)=>b.rateDate.localeCompare(a.rateDate))[0];
+  return inverse?1/inverse.rate:null;
+}
+
 /** Rate for converting an original currency into the reporting currency. */
 export function rateToReporting(state: HQState, code: CurrencyCode) {
   return currentRate(state, code, state.reportingCurrency);
