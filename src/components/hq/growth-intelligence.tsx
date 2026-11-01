@@ -10,7 +10,7 @@ import { hq, newId } from "@/lib/hq/store";
 import type { ChartConfiguration, ChartMetric, HQState, ProductMetricSnapshot } from "@/lib/hq/types";
 import { Card, CardTitle, Empty, FormField, inputClass, PageTitle, buttonPrimary, buttonSecondary } from "./shared";
 
-type MetricDraft={id?:string;productId:string;date:string;totalUsers:string;dau:string;wau:string;mau:string;newRegistrations:string;paidUsers:string;freeUsers:string;retentionPct:string;churnPct:string};
+type MetricDraft={id?:string|undefined;productId:string;date:string;totalUsers:string;dau:string;wau:string;mau:string;newRegistrations:string;paidUsers:string;freeUsers:string;retentionPct:string;churnPct:string};
 const defaultDraft=(productId:string,m?:ProductMetricSnapshot):MetricDraft=>({
  id:m?.id,productId,date:m?.date??todayISO(),totalUsers:String(m?.totalUsers??0),dau:String(m?.dau??0),wau:String(m?.wau??0),mau:String(m?.mau??0),
  newRegistrations:String(m?.newRegistrations??0),paidUsers:String(m?.paidUsers??0),freeUsers:String(m?.freeUsers??0),
