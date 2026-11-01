@@ -124,6 +124,18 @@ The previous Phase 6 source was already committed to PR #3 before this review. T
 
 **Source readiness is not production readiness.** GitHub/Vercel real-time integrations, secure outbound reminders, and independently verified backups were not completed in this review. Do not advertise these features as live. Do not enable or use real company data until owner-only MFA, RLS tests, deployment build and recovery exercises have been witnessed on the dedicated HQ project.
 
+## 2026-11-01 Step 2 provisioning attempt — free-project quota blocker
+
+**Authorized by founder:** Create a NEW dedicated `Ryzova HQ` Supabase project in existing **ModiSquad** organization, region `ap-south-1` (Mumbai), at the provider-quoted **$0/month**. Do **NOT** change DevCanvas, ModiSquad, or any other existing Supabase project, and do not merge PR #3.
+
+- Supabase Modisquad connection lists organization `ModiSquad`, organization ID `ypkphmnnlsucdemihzye`.
+- Provider `get_cost(type=project)` returned `{"type":"project","recurrence":"monthly","amount":0}`. The founder approved the exact quoted cost and the provider returned a cost confirmation ID.
+- `create_project(name="Ryzova HQ", organization_id="ypkphmnnlsucdemihzye", region="ap-south-1")` **FAILED** with a provider-side `BadRequestException`: owner/member **RyzovaTech has reached its 2 active free-project limit across organizations where it is an admin/owner**.
+- Re-listed Modisquad connection afterward: only preexisting project `bykvgvsffhqwvbpljnbx` was present. `Ryzova HQ` was **NOT created**. No SQL was applied to any project; no existing database was modified or paused.
+- **Next non-destructive choice requires founder decision:** upgrade eligible Supabase billing/plan after obtaining a new explicit cost quote/approval, or connect a separate eligible Supabase account/organization able to provision a new project. Do not reuse the existing database or remove/pause the other products.
+- Step 1 CI status has improved since this runbook's earlier audits: GitHub Actions workflow run `41265811788` reported successful for commit `ead1bcbe9c6e8a7b69b6c876f67215a82ba5790d`. This does not validate live HQ database security, MFA, RLS, or backup recovery.
+- **Release remains blocked** until new project provisioned and the owner-only schema is applied and tested on that **new project ID only**.
+
 ## Unresolved status at end of this implementation
 
 - Source code of Phases 1–6 combined on **Draft PR #3**: **yes**, with hardening SQL and tests authored.
