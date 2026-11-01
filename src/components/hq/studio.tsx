@@ -12,7 +12,7 @@ import { Workstream } from "./workstream";
 import { LinkedLedger } from "./linked-ledger";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
 
-type ProjectDraft={id?:string;createdAt?:string;name:string;clientId:string;description:string;status:ProjectStatus;contractValue:string;currency:string;fxRate:string;startDate:string;deliveryDate:string;maintenanceMonthly:string;progress:string};
+type ProjectDraft={id?:string|undefined;createdAt?:string|undefined;name:string;clientId:string;description:string;status:ProjectStatus;contractValue:string;currency:string;fxRate:string;startDate:string;deliveryDate:string;maintenanceMonthly:string;progress:string};
 type ClientDraft={id?:string;createdAt?:string;name:string;contactEmail:string;contactPhone:string;website:string;notes:string};
 const blankClient=():ClientDraft=>({name:"",contactEmail:"",contactPhone:"",website:"",notes:""});
 const fromClient=(c:StudioClient):ClientDraft=>({id:c.id,createdAt:c.createdAt,name:c.name,contactEmail:c.contactEmail??"",contactPhone:c.contactPhone??"",website:c.website??"",notes:c.notes});
