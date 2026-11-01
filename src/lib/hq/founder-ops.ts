@@ -111,6 +111,6 @@ export function newOperatingReview(state:HQState,weekStart:ISODate,notes:{wins:s
   completedTasks:tasks.filter(t=>t.status==="done").length,openTasks:tasks.filter(t=>t.status!=="done").length};
 }
 export function operationsCSVRows(state:HQState){
- return state.tasks.map(t=>({record:"task",title:t.title,date:t.dueDate??"",status:t.status,priority:t.priority,linked_product:t.productId??"",linked_project:t.projectId??"",source:"fictional demo"}))
- .concat(state.reminders.map(r=>({record:"reminder",title:r.title,date:r.dueDate,status:r.completed?"done":"open",priority:r.priority,linked_product:r.productId??"",linked_project:r.projectId??"",source:"fictional demo"})));
+ return [...state.tasks.map(t=>({record:"task",title:t.title,date:t.dueDate??"",status:t.status,priority:t.priority,linked_product:t.productId??"",linked_project:t.projectId??"",source:"fictional demo"}))
+ ,...state.reminders.map(r=>({record:"reminder",title:r.title,date:r.dueDate,status:r.completed?"done":"open",priority:r.priority,linked_product:r.productId??"",linked_project:r.projectId??"",source:"fictional demo"}))];
 }
