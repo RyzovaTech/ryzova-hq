@@ -85,6 +85,15 @@ function validateDocument(value: unknown): HQState {
      !Array.isArray(candidate.businessUnits) || !Array.isArray(candidate.currencies)) {
        throw new Error("Incomplete HQ cloud data. No local demo values will be inserted.");
      }
+  // Optional collections were added in older browser versions. Reject unexpected
+  // non-array values rather than allowing malformed remote JSON into the UI.
+  for(const name of ["clients","reminders","automationRules","operatingReviews","integrationReferences"] as const) {
+    const value=candidate[name];
+    if(value!==undefined && !Array.isArray(value)) throw new Error("Invalid cloud collection: "+name+". No overwrite was performed.");
+  }
+  if(!candidate.company || typeof candidate.company!=="object" || !candidate.notifications || !Array.isArray(candidate.invites)){
+    throw new Error("Incomplete HQ cloud profile or permissions data. Nothing was overwritten.");
+  }
   // Schema additive migration; does NOT import the browser's demo records.
   return migrateBrowserDemoState(candidate as HQState);
 }
