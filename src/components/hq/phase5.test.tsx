@@ -11,7 +11,7 @@ describe("Phase 5 Founder Desk screens",()=>{
   expect(screen.getByText("Today's reminders")).toBeInTheDocument();
   expect(screen.getByText("Attention queue")).toBeInTheDocument();
   expect(screen.getByText("This week's focus")).toBeInTheDocument();
-  expect(screen.getByText("In-app automation rules")).not.toBeInTheDocument();
+  expect(screen.queryByText("In-app automation rules")).not.toBeInTheDocument();
  });
  it("edits tasks and reminders and exposes fields for linked entities",()=>{
   render(<FounderWorkspace state={sample()} go={()=>{}}/>);
