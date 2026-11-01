@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSeed } from "./seed";
 import { buildChart, chartSourceFor, founderSignals, growthScore, growthTotals, recurringForecast, validChart } from "./intelligence";
 import { mrr, pnl } from "./calc";
+import { resolveRange, todayISO } from "./dates";
 import type { ChartConfiguration, HQState, ProductMetricSnapshot, ValuationSnapshot } from "./types";
 
 const seed=()=>createSeed("2026-10-31");
@@ -13,7 +14,8 @@ describe("Phase 4 BI accuracy & traceability",()=>{
  it("uses a single ledger for time-based revenue, including refunds but excluding owner capital and transfers",()=>{
   const state=seed(),c=config();
   const result=buildChart(state,c);
-  const r=state.transactions.filter(t=>t.date>=state.ui.dateRange.from&&t.date<=state.ui.dateRange.to);
+  const range=resolveRange(c.dateRange,todayISO());
+  const r=state.transactions.filter(t=>t.date>=range.from&&t.date<=range.to);
   expect(result.unit).toBe("money");
   expect(result.points.length).toBeGreaterThan(0);
   expect(result.total).toBeCloseTo(pnl(r).revenue/100,2);
