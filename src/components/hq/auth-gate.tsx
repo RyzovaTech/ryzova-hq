@@ -59,7 +59,7 @@ export default function AuthGate() {
   },[]);
 
   useEffect(()=>{
-    if(!cloudMode)return;
+    if(!cloudMode || !cloudConfigured)return;
     void assess();
     const api=getCloudClient();
     const {data:{subscription}}=api.auth.onAuthStateChange((event)=>{
