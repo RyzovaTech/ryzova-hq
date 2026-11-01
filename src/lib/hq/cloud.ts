@@ -8,8 +8,8 @@ import { createSeed, DEFAULT_WIDGETS } from "./seed";
 import { migrateBrowserDemoState } from "./store";
 import type { HQState } from "./types";
 
-const envUrl: string = import.meta.env.VITE_HQ_SUPABASE_URL ?? "";
-const envKey: string = import.meta.env.VITE_HQ_SUPABASE_PUBLISHABLE_KEY ?? "";
+const envUrl: string = import.meta.env["VITE_HQ_SUPABASE_URL"] ?? "";
+const envKey: string = import.meta.env["VITE_HQ_SUPABASE_PUBLISHABLE_KEY"] ?? "";
 
 // Any production build MUST present Auth, even when configuration is missing.
 // Local development may still run fictional demo when both variables are blank.
