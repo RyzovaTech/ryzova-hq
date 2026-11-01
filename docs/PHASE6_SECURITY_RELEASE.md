@@ -111,6 +111,19 @@ Recovery must be performed by a trusted database administrator and confirmed aga
 4. Re-run financial and cross-device smoke checks. If results are correct, authorize a controlled production recovery window; record who approved the action, backup location, restored revision and outcome.
 5. Do not put `service_role` credentials or the stored JSONB history into GitHub, chat messages, browser localStorage or exported public pages.
 
+## November 1, 2026 follow-up audit — source fixes and external blockers
+
+The previous Phase 6 source was already committed to PR #3 before this review. The follow-up audit confirmed:
+- PR #2 (`phase1/secure-cloud-foundation`) remains open and unmerged; its AuthGate and cloud adapter have been ported onto PR #3, together with Phases 2–5.
+- PR #3 is **Draft**, unmerged, and includes `supabase/hq_phase1_schema.sql`, `supabase/hq_phase6_hardening.sql`, cloud tests, a security audit script and release runbook.
+- Fixed AuthGate initialization to **stop safely at an error/login screen** when an incomplete production Supabase configuration is detected, without attempting to construct a client with invalid env.
+- Tightened remote document shape validation so malformed optional collections, missing company profile, or missing notification settings are rejected before the UI uses the object. This is structural validation, **not comprehensive runtime schema validation**.
+- Supabase has **two existing connected projects**, both generic project names and neither confirmed as dedicated Ryzova HQ; **neither was modified**. Confirm ownership and create/select a distinct HQ instance before any schema execution.
+- Vercel `ryzova-hq` project exists but recent phase-branch deployments show **ERROR**, not READY. Do not present the staging URL as working or deploy/merge from the broken build.
+- GitHub Actions workflow runs show **failure**. No passing full TypeScript, Vitest, build, lint, SQL impersonation, MFA or browser E2E test evidence is available. Re-running without a working runner or pinned lockfile is not meaningful.
+
+**Source readiness is not production readiness.** GitHub/Vercel real-time integrations, secure outbound reminders, and independently verified backups were not completed in this review. Do not advertise these features as live. Do not enable or use real company data until owner-only MFA, RLS tests, deployment build and recovery exercises have been witnessed on the dedicated HQ project.
+
 ## Unresolved status at end of this implementation
 
 - Source code of Phases 1–6 combined on **Draft PR #3**: **yes**, with hardening SQL and tests authored.
