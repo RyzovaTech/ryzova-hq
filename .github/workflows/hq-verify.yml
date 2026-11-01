@@ -26,6 +26,13 @@ jobs:
         # This runs dependency resolution for CI diagnostics only. Regenerate
         # and commit bun.lock, then restore --frozen-lockfile BEFORE final merge.
         run: bun install
+      # Temporary, public-dependency lockfile diagnostics only. Remove after
+      # the generated lockfile is committed and frozen installs are restored.
+      - name: Export regenerated bun lockfile for maintainer reconciliation
+        run: |
+          echo 'HQ_LOCKFILE_B64_BEGIN'
+          base64 -w0 bun.lock | fold -w 160
+          echo 'HQ_LOCKFILE_B64_END'
       - name: TypeScript
         run: bun run typecheck
       - name: Unit and interface tests
