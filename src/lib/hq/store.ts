@@ -17,6 +17,8 @@ const STORAGE_KEY = "ryzova-hq-demo-state";
 const serverState: HQState = createSeed();
 let state: HQState = serverState;
 let hydrated = false;
+let cloudActive = false;
+let cloudChangeListener: ((next: HQState) => void) | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -24,7 +26,7 @@ function emit() {
 }
 
 function persist() {
-  if (typeof window === "undefined") return;
+  if (cloudActive || typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -32,8 +34,24 @@ function persist() {
   }
 }
 
+/** Pure structural migration for version-3 local browser demo states. Never upgrades security. */
+export function migrateBrowserDemoState(parsed: HQState): HQState {
+  const clients = parsed.clients ?? [...new Map(parsed.projects.map(p=>
+    [p.client.trim().toLowerCase(),{id:newId("client"),name:p.client,contactEmail:p.contactEmail,notes:"",createdAt:p.createdAt}] as const
+  )).values()];
+  const projects=parsed.projects.map(p=>p.clientId?p:{
+    ...p,clientId:clients.find(c=>c.name.trim().toLowerCase()===p.client.trim().toLowerCase())?.id
+  });
+  return {...parsed,clients,projects,
+    reminders:parsed.reminders??[],
+    automationRules:parsed.automationRules??createSeed().automationRules,
+    operatingReviews:parsed.operatingReviews??[],
+    integrationReferences:parsed.integrationReferences??[],
+  };
+}
+
 export function hydrateFromStorage() {
-  if (hydrated || typeof window === "undefined") return;
+  if (cloudActive || hydrated || typeof window === "undefined") return;
   hydrated = true;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -46,7 +64,7 @@ export function hydrateFromStorage() {
         // ensure any newly added widgets exist
         const ids = new Set(ui.widgets.map((w) => w.id));
         for (const w of DEFAULT_WIDGETS) if (!ids.has(w.id)) ui.widgets.push(w);
-        state = parsed;
+        state = migrateBrowserDemoState(parsed);
         emit();
       }
     }
@@ -81,12 +99,13 @@ export function newId(prefix: string) {
 function update(mutator: (s: HQState) => HQState, log?: Omit<ActivityEntry, "id" | "at" | "actor">) {
   let next = mutator(state);
   if (log) {
-    const entry: ActivityEntry = { id: newId("act"), at: new Date().toISOString(), actor: "Founder (demo)", ...log };
+    const entry: ActivityEntry = { id: newId("act"), at: new Date().toISOString(), actor: cloudActive?"HQ founder (client activity)":"Founder (demo)", ...log };
     next = { ...next, activity: [entry, ...next.activity].slice(0, 400) };
   }
   state = next;
   persist();
   emit();
+  if (cloudActive) cloudChangeListener?.(state);
 }
 
 type CollectionKey = {
@@ -104,6 +123,7 @@ const ENTITY_LABEL: Record<string, string> = {
   transactions: "transaction",
   products: "product",
   projects: "project",
+  clients: "client",
   tasks: "task",
   milestones: "milestone",
   valuations: "valuation",
@@ -120,6 +140,10 @@ const ENTITY_LABEL: Record<string, string> = {
   productCategories: "product category",
   businessUnits: "business unit",
   rates: "fx_rate",
+  reminders: "reminder",
+  automationRules: "in-app automation rule",
+  operatingReviews: "operating review",
+  integrationReferences: "manual integration reference",
   currencies: "currency",
 };
 
@@ -197,6 +221,7 @@ export const hq = {
     update((s) => s, entry);
   },
   resetDemo() {
+    if (cloudActive) throw new Error("Cannot reset the secure cloud workspace to fictional demo data.");
     state = createSeed();
     persist();
     emit();
@@ -209,3 +234,26 @@ function short(v: unknown): string {
   const s = String(v);
   return s.length > 40 ? s.slice(0, 40) + "…" : s;
 }
+
+// Explicit mode transitions. Do not call hydrateFromStorage after secure sign-in.
+// Never persist a cloud workspace in the old fictional localStorage demo key.
+export function enterCloudMode(initial: HQState, onChange: (next:HQState)=>void) {
+  cloudActive=true;
+  cloudChangeListener=onChange;
+  state=initial;
+  hydrated=true;
+  emit();
+}
+export function replaceCloudState(next: HQState) {
+  if(!cloudActive)throw new Error("Cloud state replacement requires an authenticated workspace.");
+  state=next;
+  emit(); // server refresh is not an application edit and must not re-upload.
+}
+export function leaveCloudMode() {
+  cloudActive=false;
+  cloudChangeListener=null;
+  state=createSeed();
+  hydrated=false;
+  emit();
+}
+export function isCloudMode(){return cloudActive;}

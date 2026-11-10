@@ -121,11 +121,11 @@ export function cashBalance(state: HQState, asOf: ISODate = todayISO()): number 
   return opening + sumMinor(state.transactions.filter((t) => t.date <= asOf).map(cashEffect));
 }
 
-export function accountBalance(state: HQState, accountId: string): number {
+export function accountBalance(state: HQState, accountId: string, asOf: ISODate = todayISO()): number {
   const acc = state.accounts.find((a) => a.id === accountId);
   let bal = acc?.openingBalanceMinor ?? 0;
   for (const t of state.transactions) {
-    if (t.status !== "paid") continue;
+    if (t.status !== "paid" || t.date > asOf) continue;
     const v = Math.round(t.reportingAmountMinor);
     if (t.type === "transfer") {
       if (t.accountId === accountId) bal -= v;
@@ -147,6 +147,21 @@ export function currentRate(state: HQState, base: CurrencyCode, quote: CurrencyC
     .filter((r) => r.base === quote && r.quote === base)
     .sort((a, b) => (a.rateDate < b.rateDate ? 1 : -1))[0];
   return inverse ? 1 / inverse.rate : 1;
+}
+
+/**
+ * Returns the latest recorded historical rate on or before a transaction date.
+ * Never looks ahead at later FX samples. Null means a manual date-specific
+ * rate is required; callers must not quietly assume parity.
+ */
+export function rateForDate(state: HQState, base: CurrencyCode, quote: CurrencyCode, date: ISODate): number | null {
+  if (base===quote) return 1;
+  const direct=state.rates.filter(r=>r.base===base&&r.quote===quote&&r.rateDate<=date&&Number.isFinite(r.rate)&&r.rate>0)
+    .sort((a,b)=>b.rateDate.localeCompare(a.rateDate))[0];
+  if (direct)return direct.rate;
+  const inverse=state.rates.filter(r=>r.base===quote&&r.quote===base&&r.rateDate<=date&&Number.isFinite(r.rate)&&r.rate>0)
+    .sort((a,b)=>b.rateDate.localeCompare(a.rateDate))[0];
+  return inverse?1/inverse.rate:null;
 }
 
 /** Rate for converting an original currency into the reporting currency. */

@@ -236,6 +236,62 @@ export interface Milestone {
   description?: string | undefined;
 }
 
+/** In-app reminder. No background push, delivery guarantee, or external notification. */
+export interface HQReminder {
+  id: Id;
+  title: string;
+  dueDate: ISODate;
+  priority: Priority;
+  completed: boolean;
+  details?: string | undefined;
+  productId?: Id | undefined;
+  projectId?: Id | undefined;
+  snoozedUntil?: ISODate | undefined;
+  /** Provenance for a manually promoted rule result; prevents duplicate reminders. */
+  sourceKey?: string | undefined;
+  createdAt: string;
+}
+
+export type HQAutomationKind = "task_due" | "milestone_due" | "invoice_overdue" | "budget_warning" | "weekly_review";
+export interface HQAutomationRule {
+  id: Id;
+  kind: HQAutomationKind;
+  title: string;
+  enabled: boolean;
+  /** Days of advance notice, for task and milestone kinds only. */
+  leadDays: number;
+  /** Budget spending trigger as percent, for budget_warning only. */
+  thresholdPct?: number | undefined;
+}
+
+export interface HQOperatingReview {
+  id: Id;
+  weekStart: ISODate; // ISO Monday
+  createdAt: string;
+  wins: string;
+  challenges: string;
+  nextFocus: string;
+  /** Frozen at time of review, never a promise about future cash. */
+  revenueMinor: number;
+  expensesMinor: number;
+  profitMinor: number;
+  completedTasks: number;
+  openTasks: number;
+}
+
+/** A manual reference. NOT a connected GitHub/Vercel account or live API health check. */
+export interface HQIntegrationReference {
+  id: Id;
+  provider: "github" | "vercel";
+  label: string;
+  url: string;
+  productId?: Id | undefined;
+  lastReviewedAt?: string | undefined;
+  manualHealth: "unknown" | "reviewed_ok" | "needs_attention";
+  notes?: string | undefined;
+  createdAt: string;
+}
+
 export interface Goal {
   id: Id;
   title: string;
@@ -269,7 +325,19 @@ export type ProjectStatus =
   | "completed"
   | "cancelled";
 
+/** Studio client record; fictional in the prototype. */
+export interface StudioClient {
+  id: Id;
+  name: string;
+  contactEmail?: string | undefined;
+  contactPhone?: string | undefined;
+  website?: string | undefined;
+  notes: string;
+  createdAt: string;
+}
+
 export interface StudioProject {
+  clientId?: Id | undefined;
   id: Id;
   name: string;
   client: string;
@@ -318,8 +386,8 @@ export interface DashboardWidget {
 }
 
 export type ChartType = "line" | "bar" | "area" | "donut" | "stacked";
-export type ChartSource = "transactions" | "user_metrics" | "valuations";
-export type ChartMetric = "revenue" | "expenses" | "profit" | "cash_in" | "mau" | "total_users" | "paid_users" | "valuation";
+export type ChartSource = "transactions" | "user_metrics" | "valuations" | "recurring";
+export type ChartMetric = "revenue" | "expenses" | "profit" | "cash_in" | "mau" | "total_users" | "paid_users" | "new_registrations" | "retention" | "churn" | "valuation" | "mrr" | "arr";
 export type ChartDimension = "time" | "product" | "category" | "business_unit";
 export type ChartGrouping = "day" | "week" | "month" | "quarter" | "year";
 
@@ -398,9 +466,14 @@ export interface HQState {
   metrics: ProductMetricSnapshot[];
   valuations: ValuationSnapshot[];
   projects: StudioProject[];
+  clients: StudioClient[];
   tasks: Task[];
   milestones: Milestone[];
   goals: Goal[];
+  reminders: HQReminder[];
+  automationRules: HQAutomationRule[];
+  operatingReviews: HQOperatingReview[];
+  integrationReferences: HQIntegrationReference[];
   notes: Note[];
   links: QuickLink[];
   activity: ActivityEntry[];
