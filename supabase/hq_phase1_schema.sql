@@ -1,7 +1,12 @@
--- Ryzova HQ Phase 1 - run ONLY on a new, dedicated Ryzova HQ Supabase project.
--- Never apply to E-Pen or any other application database.
--- Auth users must be created by the owner/admin through the Supabase dashboard.
--- Public sign-ups must be disabled in Auth settings. No client can approve itself.
+-- Ryzova HQ Phase 1 — owner-only tables and mandatory AAL2 RLS.
+-- Preferred: a dedicated HQ Supabase project. On 2026-11-10 the founder approved a
+-- SHARED ModiSquad/DevCanvas Supabase project after the free-project quota blocked a new one.
+-- The shared-project migration is recorded in docs/PHASE6_SHARED_MODISQUAD_HQ_MIGRATION.md.
+-- NEVER apply to E-Pen, unrelated apps or an unverified project.
+-- Shared-project warning: DO NOT disable global public sign-ups or rotate shared Auth keys:
+-- DevCanvas uses the same Auth instance. HQ users must be separately approved in hq_members
+-- and use verified MFA/AAL2; never authorize HQ solely based on an authenticated session.
+-- Auth users are created/selected only by a trusted admin; never let clients approve themselves.
 --
 -- After inviting/creating the owner in Auth -> Users, insert the exact auth.users.id
 -- into hq_members from the privileged SQL editor, e.g.:
