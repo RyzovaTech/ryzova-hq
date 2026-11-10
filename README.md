@@ -4,6 +4,12 @@
 
 **Current status:** **Frontend demonstration only — NOT production-secure.** All included company revenue, clients, accounts, user counts, product statuses and business values are fictional sample records. The demo data is saved in the current browser using `localStorage`. **Never enter actual company financial, customer or confidential information in this version.** A private GitHub repository or `noindex` meta tag does *not* secure a deployed website.
 
+## HQ shared Supabase backend — provisioned but not launched (2026-11-10)
+
+The founder explicitly approved using the existing Modisquad Supabase project **shared with DevCanvas**, rather than creating a new HQ project (Supabase free-tier project limit). The separate owner-only HQ tables, forced RLS, MFA/AAL2 policies, document revision-history and size limits have been applied and verified by read-only SQL audits. 33 legacy ModiSquad tables and related RPC/policy/cron objects were retired; `shops`, `profiles`, `categories`, and `seller_channels` and the entire DevCanvas data/RPC integration were preserved. This shared project does **not** isolate Auth users or project-wide settings from DevCanvas.
+
+**Not production-ready:** No HQ owner has been approved or enrolled in TOTP; no live two-user RLS tests, Vercel integration or restore drill have passed. Three empty legacy ModiSquad Storage buckets remain for removal through Storage API/dashboard. Do not put real finances or customer records into HQ or globally disable sign-up/rotate shared Auth keys. See [shared backend migration and exact verification](docs/PHASE6_SHARED_MODISQUAD_HQ_MIGRATION.md). Draft PR #3 remains unmerged pending a final security/production release gate.
+
 ## Stack
 
 - TanStack Start + React 19 + TypeScript
