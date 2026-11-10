@@ -63,6 +63,12 @@ Keep the new `hq_members` empty until the founder's exact Auth user UUID is iden
 - Production site should remain fail-closed; no real financial/client records until live Auth/RLS/backup testing passes.
 - **Draft PR #3 remains unmerged**, and the founder wants one final merge only after all release gates and explicit approval.
 
+## CI/release check at the end of this migration
+
+- Current branch GitHub Actions run `42821300122` for `4091ac590` reported **failure before any job steps executed**; the GitHub job-steps API returned an empty list and the job-log request returned `404 BlobNotFound`. The November 1 successful CI run is historical, not proof that the current PR commit passed.
+- This CI runner/blocking issue is **separate** from the four successful Supabase SQL migrations and two read-only database audits, which were executed directly against the authorized reused project.
+- Do not merge PR #3 or use real HQ financial/client records until owner MFA/RLS, recovery/backup, preview deploy, current CI and browser E2E checks are verified.
+
 ## Re-audit command
 
 Read-only guard script: `supabase/tests/hq_shared_project_readonly_audit.sql`. Run against this reused project only. Avoid changing the DevCanvas schema or public DevCanvas RPC wrapper signatures.
