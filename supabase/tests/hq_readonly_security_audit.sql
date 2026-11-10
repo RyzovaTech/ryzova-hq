@@ -1,5 +1,7 @@
--- Run READ-ONLY in a dedicated disposable Ryzova HQ Supabase test project
--- AFTER applying hq_phase1_schema.sql + hq_phase6_hardening.sql.
+-- Run READ-ONLY after applying the HQ schema/hardening on the authorized project.
+-- This was executed successfully on the founder-approved shared ModiSquad/DevCanvas
+-- project on 2026-11-10; see docs/PHASE6_SHARED_MODISQUAD_HQ_MIGRATION.md.
+-- Never modify DevCanvas when running HQ validation.
 -- This does not impersonate users or prove effective RLS; run the AAL test
 -- matrix manually using separate anon/AAL1/non-owner/owner sessions.
 begin read only;
