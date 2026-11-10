@@ -1,6 +1,12 @@
 # Ryzova HQ — Phase 6: Owner-only Cloud Integration, Security & Release Gates
 
-> **Status (2026-10-31): source-code integration committed into existing Draft PR #3; production deployment is NOT complete or verified.** No merge to `main` and no database schema applied to a live project. Do not put sensitive Ryzova finances or real Studio client records into the public demo.
+> **Current database status (2026-11-10):** Founder-approved shared Supabase project `bykvgvsffhqwvbpljnbx` (ModiSquad organization) has Ryzova HQ owner/MFA-RLS tables, private revision-history trigger and an 8 MiB size limit **applied**. 33 ModiSquad legacy public tables, 2 legacy private tables, 61 marketplace RPC/helper functions, 13 storage RLS policies and one cron job removed under guarded RESTRICT migrations. Four requested public tables and the DevCanvas schema/RPCs were preserved and verified. Both HQ read-only SQL audits passed. **This is NOT a separate database, and live owner MFA/RLS tests, Vercel config, recovery checks and production authorization are still pending.** See [shared-project migration record](PHASE6_SHARED_MODISQUAD_HQ_MIGRATION.md).
+>
+> **Critical for shared Auth:** Never disable global sign-ups, delete shared Auth users, or rotate project-wide keys without DevCanvas impact review. HQ access must rely on explicit approved membership and verified AAL2.
+>
+> Historical context below records the 2026-10-31 pre-provisioning status; it is superseded by the 2026-11-10 database migration report.
+
+> **Historical status (2026-10-31): source-code integration committed into existing Draft PR #3; production deployment is NOT complete or verified.** No merge to `main` and no database schema applied to a live project. Do not put sensitive Ryzova finances or real Studio client records into the public demo.
 >
 > Founder instruction: finish all planned HQ phases, validate, then conduct **one** final merge only when explicitly approved.
 
