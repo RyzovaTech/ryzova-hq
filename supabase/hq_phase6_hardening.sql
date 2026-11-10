@@ -1,6 +1,9 @@
--- Ryzova HQ Phase 6 · apply AFTER hq_phase1_schema.sql
--- ONLY on the new, dedicated HQ Supabase project. NEVER on E-Pen, Modisquad,
--- an unconfirmed shared Supabase project, or any unrelated application.
+-- Ryzova HQ Phase 6 · apply AFTER hq_phase1_schema.sql.
+-- Preferred on a dedicated HQ project. Founder explicitly authorized an audited
+-- shared ModiSquad/DevCanvas project on 2026-11-10 (documented in
+-- docs/PHASE6_SHARED_MODISQUAD_HQ_MIGRATION.md).
+-- NEVER apply to E-Pen, unrelated apps, or an unconfirmed shared Supabase project.
+-- Shared Auth, DevCanvas schemas, and DevCanvas RPCs must NOT be modified.
 -- Admin-reviewed SQL; DO NOT execute automatically on production.
 --
 -- Stage 1: safe bounds for the versioned document sync envelope.
