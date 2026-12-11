@@ -107,10 +107,11 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
     const currency = (r[idx("currency")] ?? state.reportingCurrency).trim().toUpperCase() || state.reportingCurrency;
     const status = ((r[idx("status")] ?? "paid").trim() || "paid") as PaymentStatus;
     const fxRaw = idx("fx_rate") >= 0 ? Number(r[idx("fx_rate")]) : NaN;
-    const fxRate = currency === state.reportingCurrency ? 1 : Number.isFinite(fxRaw) && fxRaw > 0 ? fxRaw : rate(currency);
+    const fxRate = currency === state.reportingCurrency ? 1 : Number.isFinite(fxRaw) && fxRaw > 0 ? fxRaw : NaN;
+    if (!Number.isFinite(fxRate) || fxRate <= 0 || fxRate > 1000000) { out.errors.push({line,message:"Explicit valid FX rate required for foreign currency"}); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) { out.errors.push({ line, message: "Invalid date (use YYYY-MM-DD)" }); return; }
     if (!TYPES.includes(type)) { out.errors.push({ line, message: `Unknown type “${type}”` }); return; }
-    if (amountMinor == null || amountMinor <= 0) { out.errors.push({ line, message: "Amount must be a positive number" }); return; }
+    if (amountMinor == null || amountMinor <= 0 || !Number.isSafeInteger(amountMinor) || !Number.isSafeInteger(convertMinor(amountMinor,fxRate))) { out.errors.push({ line, message: "Amount must be a positive number" }); return; }
     if (!STATUSES.includes(status)) { out.errors.push({ line, message: `Unknown status “${status}”` }); return; }
     const catName = idx("category") >= 0 ? r[idx("category")]?.trim().toLowerCase() : "";
     const category = state.categories.find((c) => c.name.toLowerCase() === catName);
@@ -135,4 +136,4 @@ export function csvToTransactions(state: HQState, text: string, rate: (code: str
   return out;
 }
 
-export const CSV_TEMPLATE = "date,type,description,amount,currency,fx_rate,status,category\n2026-10-01,income,Sample subscription,120.00,USD,299.50,paid,Subscriptions\n2026-10-03,expense,Sample hosting,45000,LKR,,paid,Cloud & hosting\n";
+export const CSV_TEMPLATE = "date,type,description,amount,currency,fx_rate,status,category\n2026-10-01,income,Sample subscription,120.00,USD,1,paid,Subscriptions\n2026-10-03,expense,Sample hosting,45000,LKR,0.00333889816360601,paid,Cloud & hosting\n";
