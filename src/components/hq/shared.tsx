@@ -13,7 +13,7 @@ export const buttonSecondary = "inline-flex h-10 items-center justify-center gap
 export function displayMoney(state: HQState, minor: number, compact = false): string {
   const to = state.ui.displayCurrency;
   const rate = currentRate(state, state.reportingCurrency, to);
-  return formatMoney(Math.round(minor * rate), to, { compact });
+  return Number.isFinite(rate)&&Number.isFinite(minor)?formatMoney(Math.round(minor * rate), to, { compact }):"Unavailable · FX required";
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
