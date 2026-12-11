@@ -31,6 +31,10 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
 
   return (
     <div className="space-y-6">
+      <section aria-label="Daily workspace" className="grid gap-3 sm:grid-cols-2">
+        <button onClick={()=>go("products")} className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 text-left hover:border-gold/50 focus-visible:ring-2 focus-visible:ring-gold"><Boxes className="shrink-0 text-gold" size={26}/><span className="flex-1"><span className="block text-base font-semibold">Project Center</span><span className="mt-1 block text-xs text-muted-foreground">Manage projects, status and performance.</span></span><ArrowRight size={18}/></button>
+        <button onClick={addTransaction} className="flex items-center gap-4 rounded-2xl border border-gold/30 bg-gold/10 p-5 text-left hover:border-gold focus-visible:ring-2 focus-visible:ring-gold"><CircleDollarSign className="shrink-0 text-gold" size={26}/><span className="flex-1"><span className="block text-base font-semibold">Daily Sheet</span><span className="mt-1 block text-xs text-muted-foreground">Record income and expenses in one place.</span></span><ArrowRight size={18}/></button>
+      </section>
       <div className="relative overflow-hidden rounded-[28px] border border-gold/15 bg-gradient-to-r from-[#18243A] via-[#142239] to-[#0E2134] px-6 py-7 text-white sm:px-8 sm:py-9">
         <div className="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border border-gold/10 bg-gold/[.07] blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 right-10 h-36 w-80 rounded-full bg-[#467CB4]/10 blur-3xl" />
