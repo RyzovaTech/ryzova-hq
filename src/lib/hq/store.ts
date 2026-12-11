@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { convertMinor } from "./money";
 import { applySheetBatch, type SheetRow } from "./daily-sheet";
+import { restateToUSD } from "./usd-migration";
 import { resolveRange } from "./dates";
 import { createSeed, DEFAULT_WIDGETS, STATE_VERSION } from "./seed";
 import type { ActivityEntry, HQState, Transaction, UIState } from "./types";
@@ -205,6 +206,22 @@ export const hq = {
       entity: "transaction",
       summary: `Imported ${txs.length} demo transaction${txs.length === 1 ? "" : "s"} from CSV`,
     });
+  },
+  migrateDemoToUSD(lkrPerUSD:number) {
+    if(state.reportingCurrency==="USD")return;
+    const next=restateToUSD(state,lkrPerUSD);
+    const now=new Date().toISOString();
+    const entry:ActivityEntry={id:newId("act"),at:now,actor:"Founder (demo)",action:"settings",entity:"currency",summary:"USD demo restatement at "+lkrPerUSD+" LKR/USD; original snapshot retained"};
+    const migrated={...next,activity:[entry,...next.activity].slice(0,400)};
+    if(typeof window==="undefined")throw new Error("Browser storage is required.");
+    const backupKey=STORAGE_KEY+"-before-usd";
+    try {
+      if(window.localStorage.getItem(backupKey)!==null)throw new Error("A migration backup already exists.");
+      window.localStorage.setItem(backupKey,JSON.stringify(state));
+      try{window.localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));}
+      catch(err){window.localStorage.removeItem(backupKey);throw err;}
+    }catch{throw new Error("Could not save USD migration and backup. Existing records unchanged.");}
+    state=migrated;emit();
   },
   setUI(patch: Partial<UIState>) {
     update((s) => ({ ...s, ui: { ...s.ui, ...patch } }));
