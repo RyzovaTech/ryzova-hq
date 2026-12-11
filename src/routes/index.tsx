@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import HQApp from "@/components/hq/app";
+import { HQEntry } from "@/components/hq/private-gate";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ryzova HQ — Private Founder Console (Demo)" },
-      { name: "description", content: "Ryzova HQ internal founder management system prototype. Fictional demo records only." },
+      { title: "Ryzova HQ — Founder Console" },
+      { name: "description", content: "Ryzova HQ internal founder management system candidate." },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
-  component: HQApp,
+  component: HQEntry,
 });
