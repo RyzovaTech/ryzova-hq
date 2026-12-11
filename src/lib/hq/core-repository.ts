@@ -38,12 +38,18 @@ export class CoreWorkspaceRepository {
   private async call(method:"GET"|"POST"|"PATCH",query:string,body?:unknown):Promise<WorkspaceRecord[]> {
     const token=await this.accessToken();
     if(!token) throw new Error("Sign in to HQ before accessing the backend.");
-    const res=await this.request(this.base+query,{method,headers:{apikey:this.publishableKey,Authorization:"Bearer "+token,"Accept-Profile":"hq","Content-Profile":"hq","Content-Type":"application/json",Prefer:"return=representation"},cache:"no-store",redirect:"error",...(body===undefined?{}:{body:JSON.stringify(body)})});
+    const res=await this.request(this.base+query,{method,headers:{apikey:this.publishableKey,Authorization:"Bearer "+token,"Accept-Profile":"hq","Content-Profile":"hq","Content-Type":"application/json",Prefer:"return=representation"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});
     if(res.status===409||res.status===412)throw new WorkspaceConflict();
     if(!res.ok)throw new Error("HQ backend request failed ("+res.status+").");
     const rows:unknown=await res.json();
     if(!Array.isArray(rows))throw new Error("Invalid backend response.");
     return rows.map(decodeRecord);
+  }
+  /** Only call after authoritative membership verification. Empty results are not proof of authorization. */
+  async loadOptional():Promise<WorkspaceRecord|null> {
+    const rows=await this.call("GET","?id=eq.1&select=*");
+    if(rows.length>1)throw new Error("Unexpected workspace count.");
+    return rows[0]??null;
   }
   async load():Promise<WorkspaceRecord> {
     const rows=await this.call("GET","?id=eq.1&select=*");

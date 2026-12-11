@@ -184,6 +184,11 @@ export const hq = {
     );
   },
   remove<K extends CollectionKey>(key: K, id: string, opts: { summary?: string } = {}) {
+    if(privateMode&&key==="transactions"){
+      const tx=state.transactions.find(t=>t.id===id);
+      if(tx)hq.upsert("transactions",{...tx,status:"cancelled"},{summary:"Cancelled ledger entry: "+tx.description});
+      return;
+    }
     const item = (state[key] as unknown as { id: string }[]).find((x) => x.id === id);
     const entity = ENTITY_LABEL[key] ?? String(key);
     update((s) => ({ ...s, [key]: (s[key] as unknown as { id: string }[]).filter((x) => x.id !== id) }), {

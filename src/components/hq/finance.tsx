@@ -5,7 +5,7 @@ import { cashBalance, currentRate, expensesByCategory, pnl } from "@/lib/hq/calc
 import { periodFinancials } from "@/lib/hq/financial-intelligence";
 import { fmtDate, todayISO } from "@/lib/hq/dates";
 import { parseAmountToMinor, minorToInput, formatMoney } from "@/lib/hq/money";
-import { hq, newId } from "@/lib/hq/store";
+import { hq, newId, isPrivateWorkspace } from "@/lib/hq/store";
 import { downloadCSV, transactionsToRows } from "@/lib/hq/csv";
 import { PAYMENT_METHODS, PAYMENT_STATUS, TX_TYPES } from "@/lib/hq/constants";
 import { Card, CardTitle, displayMoney, Empty, FormField, inputClass, MetricCard, PageTitle, Status, buttonPrimary, buttonSecondary } from "./shared";
@@ -102,6 +102,6 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
         </form>
       </div>
     </div>}
-    {confirmDelete&&<div className="fixed inset-0 z-[80] grid place-items-center bg-[#020B18]/75 p-4"><div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-sm rounded-2xl border border-border bg-card p-6"><h2 id="delete-title" className="font-semibold">Delete this transaction?</h2><p className="mt-2 text-xs text-muted-foreground">The ledger and all summary charts will update. This cannot be undone.</p><div className="mt-5 flex justify-end gap-2"><button className={buttonSecondary} onClick={()=>setConfirmDelete(null)}>Cancel</button><button className="inline-flex h-10 items-center gap-2 rounded-xl bg-negative px-4 text-xs font-semibold text-white" onClick={()=>{hq.remove("transactions",confirmDelete);setConfirmDelete(null)}}><Trash2 size={14}/> Delete</button></div></div></div>}
+    {confirmDelete&&<div className="fixed inset-0 z-[80] grid place-items-center bg-[#020B18]/75 p-4"><div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-sm rounded-2xl border border-border bg-card p-6"><h2 id="delete-title" className="font-semibold">{isPrivateWorkspace()?"Cancel this transaction?":"Delete this transaction?"}</h2><p className="mt-2 text-xs text-muted-foreground">{isPrivateWorkspace()?"The record is retained and excluded from financial totals after Save workspace.":"The ledger and all summary charts will update. This cannot be undone."}</p><div className="mt-5 flex justify-end gap-2"><button className={buttonSecondary} onClick={()=>setConfirmDelete(null)}>Cancel</button><button className="inline-flex h-10 items-center gap-2 rounded-xl bg-negative px-4 text-xs font-semibold text-white" onClick={()=>{hq.remove("transactions",confirmDelete);setConfirmDelete(null)}}><Trash2 size={14}/> {isPrivateWorkspace()?"Cancel entry":"Delete"}</button></div></div></div>}
   </div>;
 }

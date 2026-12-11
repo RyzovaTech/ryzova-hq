@@ -44,4 +44,4 @@ jobs:
       - name: Disposable PostgreSQL permission and revision checks
         env:
           PGPASSWORD: hq_fixture_only
-        run: psql -h 127.0.0.1 -U postgres -d hq_fixture -v ON_ERROR_STOP=1 -f supabase/hq6/verify_disposable.sql
+        run: psql -h 127.0.0.1 -U postgres -d hq_fixture -v ON_ERROR_STOP=1 -f supabase/hq9/verify_disposable.sql
