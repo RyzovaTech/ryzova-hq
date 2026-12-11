@@ -121,11 +121,11 @@ export function cashBalance(state: HQState, asOf: ISODate = todayISO()): number 
   return opening + sumMinor(state.transactions.filter((t) => t.date <= asOf).map(cashEffect));
 }
 
-export function accountBalance(state: HQState, accountId: string): number {
+export function accountBalance(state: HQState, accountId: string, asOf: ISODate = todayISO()): number {
   const acc = state.accounts.find((a) => a.id === accountId);
   let bal = acc?.openingBalanceMinor ?? 0;
   for (const t of state.transactions) {
-    if (t.status !== "paid") continue;
+    if (t.status !== "paid" || t.date > asOf) continue;
     const v = Math.round(t.reportingAmountMinor);
     if (t.type === "transfer") {
       if (t.accountId === accountId) bal -= v;
@@ -324,9 +324,14 @@ export function activeUsers(state: HQState, asOf?: ISODate) {
 
 export function userSeries(state: HQState, metric: "mau" | "totalUsers" | "paidUsers" | "newRegistrations", productIds?: string[]) {
   const months = new Map<string, Record<string, number | string>>();
+  const latest = new Map<string, ProductMetricSnapshot>();
   for (const m of state.metrics) {
-    if (m.period !== "monthly") continue;
-    if (productIds && !productIds.includes(m.productId)) continue;
+    if (m.period !== "monthly" || (productIds && !productIds.includes(m.productId))) continue;
+    const key = JSON.stringify([m.productId,m.date.slice(0,7)]);
+    const old=latest.get(key);
+    if(!old || m.date>old.date) latest.set(key,m);
+  }
+  for (const m of latest.values()) {
     const key = m.date.slice(0, 7);
     const row = months.get(key) ?? { key, label: format(parse(key + "-01"), "MMM yy") };
     row[m.productId] = ((row[m.productId] as number) ?? 0) + (m[metric] ?? 0);
@@ -373,7 +378,7 @@ export function scenarioEstimate(a: ScenarioAssumptions) {
 }
 
 export function productCounts(state: HQState) {
-  const active = state.products.filter((p) => p.status !== "archived");
+  const active = state.products.filter((p) => !["archived","discontinued","sold"].includes(p.status));
   return {
     total: active.length,
     live: active.filter((p) => LIVE_STATUSES.includes(p.status)).length,

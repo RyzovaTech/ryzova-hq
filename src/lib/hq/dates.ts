@@ -109,7 +109,7 @@ export function bucketKeys(range: { from: ISODate; to: ISODate }, grouping: Char
   while (d <= end && guard < 2000) {
     const k = bucketKey(toISO(d), grouping);
     if (keys[keys.length - 1] !== k) keys.push(k);
-    d = addDays(d, grouping === "day" ? 1 : grouping === "week" ? 7 : 1);
+    d = grouping === "week" ? addDays(startOfWeek(d, { weekStartsOn: 1 }), 7) : addDays(d, 1);
     if (grouping !== "day" && grouping !== "week") {
       // jump to next month quickly
       d = addDays(endOfMonth(d), 1);

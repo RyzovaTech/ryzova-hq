@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDownCircle, ArrowUpCircle, Banknote, Download, Pencil, Plus, Receipt, Search, Trash2, Wallet, X } from "lucide-react";
 import type { HQState, Transaction, TransactionType, PaymentStatus } from "@/lib/hq/types";
 import { cashBalance, currentRate, expensesByCategory, pnl } from "@/lib/hq/calc";
+import { periodFinancials } from "@/lib/hq/financial-intelligence";
 import { fmtDate, todayISO } from "@/lib/hq/dates";
 import { parseAmountToMinor, minorToInput, formatMoney } from "@/lib/hq/money";
 import { hq, newId } from "@/lib/hq/store";
@@ -27,7 +28,7 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
 
   const range=state.ui.dateRange;
   const inRange=useMemo(()=>state.transactions.filter(t=>t.date>=range.from && t.date<=range.to),[state.transactions,range.from,range.to]);
-  const stats=pnl(inRange);
+  const stats=periodFinancials(state,range).totals;
   const txs=useMemo(()=>inRange.filter(t=>(typeFilter==="all"||t.type===typeFilter)&&(statusFilter==="all"||t.status===statusFilter)&&[t.description,t.reference??"",t.currency,t.type,state.products.find(p=>p.id===t.productId)?.name??""].join(" ").toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)),[inRange,typeFilter,statusFilter,search,state.products]);
   const categories=expensesByCategory(state,range);
   const update=(partial:Partial<Draft>)=>setDraft(d=>d?{...d,...partial}:d);
@@ -56,7 +57,7 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
       <MetricCard label="Recorded revenue" value={displayMoney(state,stats.revenue,true)} icon={ArrowDownCircle} hint="includes unpaid invoices"/>
       <MetricCard label="Recorded expenses" value={displayMoney(state,stats.expenses,true)} icon={ArrowUpCircle} hint="excludes founder withdrawals"/>
       <MetricCard label="Profit / loss" value={displayMoney(state,stats.profit,true)} icon={Banknote} hint="not audited financial statements" accent/>
-      <MetricCard label="All-time cash balance" value={displayMoney(state,cashBalance(state),true)} icon={Wallet} hint="paid flows and opening balances"/>
+      <MetricCard label="Cash balance today" value={displayMoney(state,cashBalance(state),true)} icon={Wallet} hint="paid flows and opening balances"/>
     </div>
     <div className="grid gap-4 2xl:grid-cols-[1fr_290px]">
       <Card className="min-w-0 overflow-hidden">
@@ -89,7 +90,7 @@ export function Finance({state, quickAdd, closeQuickAdd}:{state:HQState;quickAdd
         <form onSubmit={submit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2"><FormField label="Transaction type"><select className={inputClass} value={draft.type} onChange={e=>update({type:e.target.value as TransactionType,categoryId:""})}>{TX_TYPES.map(t=><option value={t.value} key={t.value}>{t.label}</option>)}</select></FormField><FormField label="Date"><input className={inputClass} type="date" required value={draft.date} onChange={e=>update({date:e.target.value})}/></FormField></div>
           <FormField label="Description"><input className={inputClass} required maxLength={160} value={draft.description} onChange={e=>update({description:e.target.value})} placeholder="e.g. E-Pen monthly subscription"/></FormField>
-          <div className="grid gap-4 sm:grid-cols-3"><FormField label="Amount"><input type="text" inputMode="decimal" className={inputClass} value={draft.amount} onChange={e=>update({amount:e.target.value})} placeholder="0.00" required/></FormField><FormField label="Original currency"><select className={inputClass} value={draft.currency} onChange={e=>{const code=e.target.value;update({currency:code,fxRate:String(currentRate(state,code,state.reportingCurrency))})}}>{state.currencies.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</select></FormField><FormField label="FX to LKR"><input className={inputClass} type="number" step="any" min="0.000001" required disabled={draft.currency===state.reportingCurrency} value={draft.fxRate} onChange={e=>update({fxRate:e.target.value})}/></FormField></div>
+          <div className="grid gap-4 sm:grid-cols-3"><FormField label="Amount"><input type="text" inputMode="decimal" className={inputClass} value={draft.amount} onChange={e=>update({amount:e.target.value})} placeholder="0.00" required/></FormField><FormField label="Original currency"><select className={inputClass} value={draft.currency} onChange={e=>{const code=e.target.value;update({currency:code,fxRate:String(currentRate(state,code,state.reportingCurrency))})}}>{state.currencies.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</select></FormField><FormField label={"FX to "+state.reportingCurrency}><input className={inputClass} type="number" step="any" min="0.000001" required disabled={draft.currency===state.reportingCurrency} value={draft.fxRate} onChange={e=>update({fxRate:e.target.value})}/></FormField></div>
           <div className="grid gap-4 sm:grid-cols-2"><FormField label="Business unit"><select className={inputClass} value={draft.businessUnitId} onChange={e=>update({businessUnitId:e.target.value})}>{state.businessUnits.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></FormField><FormField label="Product (optional)"><select className={inputClass} value={draft.productId} onChange={e=>update({productId:e.target.value,businessUnitId:e.target.value?"bu-products":draft.businessUnitId})}><option value="">Not linked</option>{state.products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></FormField></div>
           <div className="grid gap-4 sm:grid-cols-2"><FormField label="Category"><select className={inputClass} value={draft.categoryId} onChange={e=>update({categoryId:e.target.value})}><option value="">Uncategorised</option>{state.categories.filter(c=>c.kind===(draft.type==="expense"?"expense":"income")).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></FormField><FormField label="Payment status"><select className={inputClass} value={draft.status} onChange={e=>update({status:e.target.value as PaymentStatus})}>{PAYMENT_STATUS.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select></FormField></div>
           <div className="grid gap-4 sm:grid-cols-2"><FormField label="Account"><select className={inputClass} value={draft.accountId} onChange={e=>update({accountId:e.target.value})}>{state.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></FormField><FormField label="Payment method"><select className={inputClass} value={draft.paymentMethod} onChange={e=>update({paymentMethod:e.target.value as Transaction["paymentMethod"]})}>{PAYMENT_METHODS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></FormField></div>

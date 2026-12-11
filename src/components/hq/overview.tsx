@@ -4,6 +4,7 @@ import type { HQState } from "@/lib/hq/types";
 import { activeUsers, alerts, byBusinessUnit, cashBalance, currentRate, expensesByCategory, latestValuation, mrr, pnl, productCounts, revenueByProduct, timeSeries } from "@/lib/hq/calc";
 import { previousRange, suggestGrouping, fmtDate } from "@/lib/hq/dates";
 import { pctChange } from "@/lib/hq/money";
+import { periodFinancials, financialAllocation } from "@/lib/hq/financial-intelligence";
 import { Card, CardTitle, displayMoney, Empty, MetricCard, Status, buttonSecondary } from "./shared";
 
 const palette = ["#D7B677", "#79A5DA", "#7DB5A2", "#D88A85", "#AA95D3", "#8B9BAC"];
@@ -11,15 +12,16 @@ const moneyTick = (v: number) => v >= 1000000 ? (v / 1000000).toFixed(1) + "m" :
 
 export function Overview({ state, go, addTransaction }: { state: HQState; go: (page: string) => void; addTransaction: () => void }) {
   const range = state.ui.dateRange;
-  const inPeriod = state.transactions.filter(t => t.date >= range.from && t.date <= range.to);
-  const before = state.transactions.filter(t => t.date >= previousRange(range).from && t.date <= previousRange(range).to);
-  const total = pnl(inPeriod);
-  const previous = pnl(before);
+  const {totals:total,previous} = periodFinancials(state,range);
   const counts = productCounts(state);
   const val = latestValuation(state, "company");
   const notices = alerts(state);
   const units = byBusinessUnit(state, range);
-  const leaders = revenueByProduct(state, range).slice(0, 5);
+  const allocation=financialAllocation(state,range);
+  const positive=allocation.filter(a=>a.totals.revenue>0).map(a=>({id:a.id,name:a.name,value:a.totals.revenue}));
+  const leaders=positive.slice(0,5);
+  if(positive.length>5) leaders.push({id:"other-positive",name:"Other positive revenue",value:positive.slice(5).reduce((n,a)=>n+a.value,0)});
+  const negativeRevenue=allocation.filter(a=>a.totals.revenue<0).reduce((n,a)=>n+a.totals.revenue,0);
   const expenses = expensesByCategory(state, range).slice(0, 5);
   const factor = currentRate(state,state.reportingCurrency,state.ui.displayCurrency);
   const data = timeSeries(state.transactions, range, suggestGrouping(range)).map(x => ({ ...x, revenue: x.revenue * factor / 100, expenses: x.expenses * factor / 100, profit: x.profit * factor / 100 }));
@@ -88,19 +90,20 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
       </div>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {visible("revenue_by_product") && <Card className="p-5 sm:p-6">
-          <CardTitle title="Revenue mix" subtitle="Product and Studio revenue · selected range" action={<Layers size={17} className="text-gold"/>}/>
+          <CardTitle title="Revenue mix" subtitle="Positive net revenue by project, client and general · selected range" action={<Layers size={17} className="text-gold"/>}/>
           <div className="mt-5 flex items-center gap-3">
             <div className="h-[168px] w-[155px] shrink-0">
               <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={leaders} dataKey="value" nameKey="name" innerRadius={48} outerRadius={72} paddingAngle={4} stroke="none">{leaders.map((x,i)=><Cell key={x.id} fill={palette[i%palette.length]}/>)}</Pie><Tooltip formatter={(v)=>displayMoney(state,Number(v??0))}/></PieChart></ResponsiveContainer>
             </div>
-            <div className="min-w-0 flex-1 space-y-3">{leaders.map((s,i)=><div key={s.id}><div className="flex items-center justify-between gap-2 text-[11px]"><span className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full" style={{backgroundColor:palette[i]}}/>{s.name}</span><span className="font-medium">{Math.round(s.value/sumLeaders*100)}%</span></div><p className="mt-1 pl-4 text-[10px] text-muted-foreground">{displayMoney(state,s.value,true)}</p></div>)}</div>
+            <div className="min-w-0 flex-1 space-y-3">{leaders.map((s,i)=><div key={s.id}><div className="flex items-center justify-between gap-2 text-[11px]"><span className="truncate"><span className="mr-2 inline-block h-2 w-2 rounded-full" style={{backgroundColor:palette[i%palette.length]}}/>{s.name}</span><span className="font-medium">{Math.round(s.value/sumLeaders*100)}%</span></div><p className="mt-1 pl-4 text-[10px] text-muted-foreground">{displayMoney(state,s.value,true)}</p></div>)}</div>
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">Net-negative revenue groups: {displayMoney(state,negativeRevenue)} · Company net revenue: {displayMoney(state,total.revenue)}. Pie shares use positive groups only.</p>
         </Card>}
         {visible("business_units") && <Card className="p-5 sm:p-6"><CardTitle title="Business units" subtitle="Contribution by division · shared costs remain separate"/><div className="mt-5 space-y-3">{units.map(unit=><div key={unit.id} className="flex items-center justify-between gap-3 rounded-xl bg-background/50 p-3.5"><div className="min-w-0"><p className="truncate text-xs font-medium">{unit.name}</p><p className="mt-1 text-[10px] text-muted-foreground">{displayMoney(state,unit.revenue,true)} revenue</p></div><p className={`whitespace-nowrap text-xs font-semibold ${unit.profit<0?"text-negative":"text-positive"}`}>{displayMoney(state,unit.profit,true)}</p></div>)}</div></Card>}
         {visible("expenses_by_category") && <Card className="p-5 sm:p-6"><CardTitle title="Expense breakdown" subtitle="Top categories by recorded cost"/><div className="mt-6 space-y-4">{expenses.map((e,i)=>{const max=expenses[0]?.value||1;return <div key={e.id}><div className="mb-2 flex items-center justify-between gap-2 text-[11px]"><span className="truncate text-muted-foreground">{e.name}</span><span className="font-medium">{displayMoney(state,e.value,true)}</span></div><div className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full" style={{width:(e.value/max*100)+"%",background:palette[i]}}/></div></div>})}</div></Card>}
         {visible("product_status") && <Card className="p-5 sm:p-6"><CardTitle title="Product portfolio" subtitle="Build, beta and launch stages" action={<button onClick={()=>go("products")} className="text-xs text-gold hover:underline">Explore <ArrowRight size={12} className="inline"/></button>}/><div className="mt-5 space-y-3">{state.products.slice(0,5).map(p=><div className="flex items-center justify-between gap-3" key={p.id}><span className="min-w-0 truncate text-xs">{p.name}</span><Status value={p.status}/></div>)}</div></Card>}
         {visible("milestones") && <Card className="p-5 sm:p-6"><CardTitle title="Upcoming milestones" subtitle="Key dates across Ryzova" action={<CalendarClock size={17} className="text-gold"/>}/><div className="mt-5 space-y-3">{upcoming.map(m=><div className="flex justify-between gap-3 text-xs" key={m.id}><span className="truncate">{m.title}</span><span className="whitespace-nowrap text-muted-foreground">{fmtDate(m.date,"d MMM")}</span></div>)}{!upcoming.length&&<Empty title="No upcoming milestones" detail="Add milestones in Operations later."/>}</div></Card>}
-        {visible("transactions") && <Card className="p-5 sm:p-6"><CardTitle title="Recent entries" subtitle="Latest recorded transactions" action={<button onClick={()=>go("finance")} className="text-xs text-gold hover:underline">All entries <ArrowRight size={12} className="inline"/></button>}/><div className="mt-4 divide-y divide-border/60">{recent.map(t=><div className="flex items-center justify-between gap-3 py-3" key={t.id}><div className="min-w-0"><p className="truncate text-xs font-medium">{t.description}</p><p className="mt-1 text-[10px] text-muted-foreground">{fmtDate(t.date)} · {t.type.replaceAll("_"," ")}</p></div><p className={`whitespace-nowrap text-xs font-semibold ${t.type==="income"?"text-positive":t.type==="expense"?"text-negative":""}`}>{displayMoney(state,t.reportingAmountMinor,true)}</p></div>)}</div></Card>}
+        {visible("transactions") && <Card className="p-5 sm:p-6"><CardTitle title="Recent entries" subtitle="Latest recorded transactions" action={<button onClick={()=>go("finance")} className="text-xs text-gold hover:underline">All entries <ArrowRight size={12} className="inline"/></button>}/><div className="mt-4 divide-y divide-border/60">{recent.map(t=><div className="flex items-center justify-between gap-3 py-3" key={t.id}><div className="min-w-0"><p className="truncate text-xs font-medium">{t.description}</p><p className="mt-1 text-[10px] text-muted-foreground">{fmtDate(t.date)} · {t.type.replaceAll("_"," ")} · {t.status}</p></div><p className={`whitespace-nowrap text-xs font-semibold ${t.type==="income"?"text-positive":t.type==="expense"?"text-negative":""}`}>{displayMoney(state,t.reportingAmountMinor,true)}</p></div>)}</div></Card>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/40 px-5 py-4 text-[11px] text-muted-foreground"><span>DEMO DATA ONLY · Not connected to live payments, analytics or private accounts.</span><button onClick={()=>go("finance")} className={buttonSecondary+" !h-8 !text-[11px]"}>Manage records <ArrowRight size={12}/></button></div>
     </div>
