@@ -23,7 +23,7 @@ export class HQAuth {
    this.origin=u.origin;
  }
  private async call(path:string,method:"GET"|"POST",token:string|null,body?:unknown,profile?:string){
-   const response=await this.request(this.origin+path,{method,headers:{apikey:this.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(profile?{"Accept-Profile":profile}:{})},cache:"no-store",redirect:"error",...(body===undefined?{}:{body:JSON.stringify(body)})});
+   const response=await this.request(this.origin+path,{method,headers:{apikey:this.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(profile?{"Accept-Profile":profile}:{})},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});
    if(!response.ok)throw new Error("HQ authentication or access check failed.");
    return response.status===204?null:await response.json() as unknown;
  }
