@@ -40,3 +40,38 @@ select set_config('request.jwt.claim.session_id','10000000-0000-0000-0000-000000
 do $$ begin if hq_guard.allowed() or exists(select 1 from hq.workspace) then raise exception 'Third account accepted'; end if; end $$;
 reset role;
 select 'HQ6 fixture passed' as result;
+
+-- Stub shared Storage catalog and deliberately broad legacy policies.
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit integer,allowed_mime_types text[]);
+create table storage.objects(id integer primary key,bucket_id text references storage.buckets(id),name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon,authenticated;
+grant select,insert,update,delete on storage.objects to anon,authenticated;
+create policy broad_legacy on storage.objects for all to anon,authenticated using (true) with check (true);
+insert into storage.buckets values('other-product','other-product',false,262144,array['image/png']);
+\ir 003_private_assets_candidate.sql
+insert into storage.objects values(1,'hq-assets','private.png'),(2,'other-product','existing.png');
+set role anon;
+do $$ begin
+ if exists(select 1 from storage.objects where bucket_id='hq-assets') or not exists(select 1 from storage.objects where bucket_id='other-product') then raise exception 'Anon bucket isolation failed'; end if;
+ begin insert into storage.objects values(3,'hq-assets','bad');raise exception 'Anon write permitted'; exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+select set_config('request.jwt.claim.session_id','10000000-0000-0000-0000-000000000003',false);
+do $$ begin
+ if exists(select 1 from storage.objects where bucket_id='hq-assets') then raise exception 'Nonmember asset exposure';end if;
+ begin insert into storage.objects values(3,'hq-assets','bad');raise exception 'Nonmember asset write permitted';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('request.jwt.claim.session_id','10000000-0000-0000-0000-000000000001',false);
+do $$ begin
+ if not exists(select 1 from storage.objects where bucket_id='hq-assets') then raise exception 'Authorized member asset access blocked';end if;
+ insert into storage.objects values(4,'hq-assets','member.png');
+ update storage.objects set name='updated.png' where id=4;
+ delete from storage.objects where id=4;
+end $$;
+reset role;
+select 'HQ6 storage policy fixture passed' as result;
