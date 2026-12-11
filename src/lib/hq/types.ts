@@ -124,12 +124,16 @@ export type ProductStatus =
   | "concept"
   | "prototype"
   | "development"
+  | "alpha"
   | "testing"
+  | "release_candidate"
   | "private_beta"
   | "public_beta"
   | "live"
   | "maintenance"
   | "paused"
+  | "discontinued"
+  | "sold"
   | "archived";
 
 export interface ProductCategory {
@@ -142,7 +146,13 @@ export interface ProductLink {
   url: string;
 }
 
+export type PortfolioKind = "product" | "research" | "internal";
+
 export interface Product {
+  kind?: PortfolioKind | undefined;
+  logoDataUrl?: string | undefined;
+  startDate?: ISODate | undefined;
+  businessModel?: string | undefined;
   id: Id;
   name: string;
   tagline: string;
@@ -270,6 +280,7 @@ export type ProjectStatus =
   | "cancelled";
 
 export interface StudioProject {
+  logoDataUrl?: string | undefined;
   id: Id;
   name: string;
   client: string;
