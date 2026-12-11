@@ -74,12 +74,16 @@ export const PRODUCT_STATUSES: { value: ProductStatus; label: string; tone: Tone
   { value: "concept", label: "Concept", tone: "neutral", group: "Explore" },
   { value: "prototype", label: "Prototype", tone: "sky", group: "Build" },
   { value: "development", label: "Development", tone: "sky", group: "Build" },
+  { value: "alpha", label: "Alpha", tone: "sky", group: "Build" },
   { value: "testing", label: "Testing", tone: "sky", group: "Build" },
   { value: "private_beta", label: "Private Beta", tone: "gold", group: "Beta" },
   { value: "public_beta", label: "Public Beta", tone: "gold", group: "Beta" },
+  { value: "release_candidate", label: "Release Candidate", tone: "gold", group: "Beta" },
   { value: "live", label: "Live", tone: "positive", group: "Live" },
   { value: "maintenance", label: "Maintenance", tone: "positive", group: "Live" },
   { value: "paused", label: "Paused", tone: "warning", group: "Inactive" },
+  { value: "discontinued", label: "Discontinued", tone: "muted", group: "Inactive" },
+  { value: "sold", label: "Acquired / Sold", tone: "muted", group: "Inactive" },
   { value: "archived", label: "Archived", tone: "muted", group: "Inactive" },
 ];
 export const PRODUCT_STATUS_MAP = Object.fromEntries(PRODUCT_STATUSES.map((s) => [s.value, s])) as Record<
@@ -90,7 +94,9 @@ export const IN_DEVELOPMENT: ProductStatus[] = [
   "concept",
   "prototype",
   "development",
+  "alpha",
   "testing",
+  "release_candidate",
   "private_beta",
   "public_beta",
 ];
