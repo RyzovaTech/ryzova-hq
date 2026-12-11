@@ -1,11 +1,12 @@
 import {afterEach,describe,expect,it,vi} from "vitest";
 import {createSeed} from "./seed";
+import type {HQState} from "./types";
 import {CoreWorkspaceRepository} from "./core-repository";
 import {beginPrivateWorkspace,commitPrivateWorkspace,getPrivateStatus,getState,hq,hydrateFromStorage,lockPrivateWorkspace} from "./store";
 import {blankSheetRow} from "./daily-sheet";
 import {periodFinancials} from "./financial-intelligence";
-const payload=()=>({...createSeed("2026-12-11"),transactions:[],activity:[],company:{...createSeed("2026-12-11").company,name:"Private test fixture"}});
-const record=(p=payload(),revision=0)=>({id:1 as const,revision,payload:p,updated_at:"2026-12-11T00:00:00Z",updated_by:null});
+const payload=():HQState=>({...createSeed("2026-12-11"),transactions:[],activity:[],company:{...createSeed("2026-12-11").company,name:"Private test fixture"}});
+const record=(p:HQState=payload(),revision=0)=>({id:1 as const,revision,payload:p,updated_at:"2026-12-11T00:00:00Z",updated_by:null});
 const fixture=()=>{
  const repo=new CoreWorkspaceRepository("https://example.supabase.co","sb_publishable_test",async()=>"token");
  const save=vi.spyOn(repo,"save").mockImplementation(async(r,p)=>record(p,r+1));
