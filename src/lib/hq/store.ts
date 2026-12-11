@@ -7,6 +7,7 @@
  * authenticated API calls; components only use `useHQ()` and `hq.*` actions.
  */
 import { useSyncExternalStore } from "react";
+import { validateWorkspace, type WorkspaceRecord, type CoreWorkspaceRepository } from "./core-repository";
 import { convertMinor } from "./money";
 import { applySheetBatch, type SheetRow } from "./daily-sheet";
 import { restateToUSD } from "./usd-migration";
@@ -19,6 +20,28 @@ const STORAGE_KEY = "ryzova-hq-demo-state";
 const serverState: HQState = createSeed();
 let state: HQState = serverState;
 let hydrated = false;
+let privateMode = false;
+let privateRepository: CoreWorkspaceRepository | null = null;
+let revision = 0;
+let generation = 0;
+let privateStatus: "locked"|"clean"|"dirty"|"saving"|"error" = "locked";
+export function isPrivateWorkspace(){return privateMode;}
+export function getPrivateStatus(){return privateStatus;}
+export function usePrivateStatus(){return useSyncExternalStore(subscribe,getPrivateStatus,()=>"locked" as const);}
+export function beginPrivateWorkspace(repo:CoreWorkspaceRepository,record:WorkspaceRecord){
+  const payload=validateWorkspace(record.payload);
+  if(payload.reportingCurrency!=="USD")throw new Error("Private workspace must use USD.");
+  generation++;privateMode=true;privateRepository=repo;revision=record.revision;state=payload;privateStatus="clean";emit();
+}
+export function lockPrivateWorkspace(){generation++;privateMode=true;privateRepository=null;state=serverState;revision=0;privateStatus="locked";emit();}
+export async function commitPrivateWorkspace(){
+  if(!privateMode||!privateRepository||!["dirty","error"].includes(privateStatus))throw new Error("No private changes ready to save.");
+  const repo=privateRepository,epoch=generation,snapshot=state,expected=revision;
+  privateStatus="saving";emit();
+  try{const record=await repo.save(expected,snapshot);if(epoch!==generation)throw new Error("Private session closed.");state=validateWorkspace(record.payload);revision=record.revision;privateStatus="clean";emit();}
+  catch(err){if(epoch===generation){privateStatus="error";emit();}throw err;}
+}
+function assertWritable(){if(privateMode&&(privateStatus==="locked"||privateStatus==="saving"))throw new Error("Private workspace is locked or saving.");}
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -26,7 +49,7 @@ function emit() {
 }
 
 function persist() {
-  if (typeof window === "undefined") return;
+  if (privateMode || typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -35,7 +58,7 @@ function persist() {
 }
 
 export function hydrateFromStorage() {
-  if (hydrated || typeof window === "undefined") return;
+  if (privateMode || hydrated || typeof window === "undefined") return;
   hydrated = true;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -81,13 +104,14 @@ export function newId(prefix: string) {
 }
 
 function update(mutator: (s: HQState) => HQState, log?: Omit<ActivityEntry, "id" | "at" | "actor">) {
+  assertWritable();
   let next = mutator(state);
   if (log) {
-    const entry: ActivityEntry = { id: newId("act"), at: new Date().toISOString(), actor: "Founder (demo)", ...log };
+    const entry: ActivityEntry = { id: newId("act"), at: new Date().toISOString(), actor: privateMode ? "Private member (client)" : "Founder (demo)", ...log };
     next = { ...next, activity: [entry, ...next.activity].slice(0, 400) };
   }
   state = next;
-  persist();
+  if(privateMode)privateStatus="dirty";else persist();
   emit();
 }
 
@@ -184,15 +208,17 @@ export const hq = {
   },
   /** One validated, durable browser snapshot; no partial writes on failure. */
   saveDailySheet(rows: SheetRow[]) {
+    assertWritable();
     const now = new Date().toISOString();
     const batch = applySheetBatch(state, rows, now);
     const existingIds = new Set(state.transactions.map(t=>t.id));
     const activity: ActivityEntry[] = batch.changed.map(t=>({
-      id:newId("act"), at:now, actor:"Founder (demo)",
+      id:newId("act"), at:now, actor:privateMode?"Private member (client)":"Founder (demo)",
       action:existingIds.has(t.id)?"updated":"created", entity:"transaction", entityId:t.id,
       summary:(t.status==="cancelled"?"Cancelled":existingIds.has(t.id)?"Corrected":"Recorded")+" via Daily Sheet: "+t.description,
     }));
     const next = {...state, transactions:batch.transactions, activity:[...activity,...state.activity].slice(0,400)};
+    if(privateMode){state=next;privateStatus="dirty";emit();return batch.changed;}
     if(typeof window==="undefined") throw new Error("Daily Sheet requires browser storage.");
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
     catch { throw new Error("Browser storage unavailable or full. No sheet entries were saved."); }
@@ -208,10 +234,11 @@ export const hq = {
     });
   },
   migrateDemoToUSD(lkrPerUSD:number) {
+    if(privateMode)throw new Error("Demo migration unavailable in private mode.");
     if(state.reportingCurrency==="USD")return;
     const next=restateToUSD(state,lkrPerUSD);
     const now=new Date().toISOString();
-    const entry:ActivityEntry={id:newId("act"),at:now,actor:"Founder (demo)",action:"settings",entity:"currency",summary:"USD demo restatement at "+lkrPerUSD+" LKR/USD; original snapshot retained"};
+    const entry:ActivityEntry={id:newId("act"),at:now,actor:privateMode?"Private member (client)":"Founder (demo)",action:"settings",entity:"currency",summary:"USD demo restatement at "+lkrPerUSD+" LKR/USD; original snapshot retained"};
     const migrated={...next,activity:[entry,...next.activity].slice(0,400)};
     if(typeof window==="undefined")throw new Error("Browser storage is required.");
     const backupKey=STORAGE_KEY+"-before-usd";
@@ -233,6 +260,7 @@ export const hq = {
     update((s) => s, entry);
   },
   resetDemo() {
+    if(privateMode)throw new Error("Demo reset unavailable in private mode.");
     state = createSeed();
     persist();
     emit();
