@@ -7,16 +7,18 @@ import { RANGE_LABELS, resolveRange } from "@/lib/hq/dates";
 import type { DateRangePreset } from "@/lib/hq/types";
 import { Overview } from "./overview";
 import { Finance } from "./finance";
+import { DailySheet } from "./daily-sheet";
 import { Products } from "./products";
 import { OtherSection, type OtherPage } from "./other";
 import { buttonPrimary, buttonSecondary, inputClass } from "./shared";
 
-type Section = "overview" | "finance" | "products" | OtherPage;
+type Section = "overview" | "daily-sheet" | "finance" | "products" | OtherPage;
 const sections: { section: Section; label: string; icon: LucideIcon; group: "main" | "insights" | "system"; hint: string }[] = [
- {section:"overview",label:"Overview",icon:LayoutDashboard,group:"main",hint:"Founder command center"},
- {section:"finance",label:"Finance",icon:WalletCards,group:"main",hint:"Revenue, costs & cash"},
- {section:"products",label:"Products",icon:Boxes,group:"main",hint:"Portfolio & launches"},
- {section:"studio",label:"Studio",icon:BriefcaseBusiness,group:"main",hint:"Client project work"},
+ {section:"overview",label:"Home",icon:LayoutDashboard,group:"main",hint:"Founder command center overview"},
+ {section:"products",label:"Project Center",icon:Boxes,group:"main",hint:"Products, portfolio & launches"},
+ {section:"daily-sheet",label:"Daily Sheet",icon:WalletCards,group:"main",hint:"Record income and expenses"},
+ {section:"finance",label:"Finance",icon:WalletCards,group:"insights",hint:"Advanced ledger, revenue, costs & cash"},
+ {section:"studio",label:"Studio",icon:BriefcaseBusiness,group:"insights",hint:"Client project work"},
  {section:"analytics",label:"Analytics",icon:ChartNoAxesCombined,group:"insights",hint:"Performance by division"},
  {section:"growth",label:"Users & Growth",icon:UsersRound,group:"insights",hint:"Manual user metrics"},
  {section:"valuations",label:"Valuations",icon:Gem,group:"insights",hint:"Scenario estimates"},
@@ -26,7 +28,8 @@ const sections: { section: Section; label: string; icon: LucideIcon; group: "mai
  {section:"settings",label:"Settings",icon:Settings2,group:"system",hint:"Preferences & demo data"},
 ];
 const valid = new Set<Section>(sections.map(x=>x.section));
-const readHash = ():Section => { if(typeof window==="undefined")return "overview";const raw=decodeURIComponent(window.location.hash.replace(/^#/,""));return valid.has(raw as Section)?raw as Section:"overview"; };
+export const resolveSection = (raw:string):Section => { const alias = raw === "project-center" ? "products" : raw === "home" ? "overview" : raw; return valid.has(alias as Section) ? alias as Section : "overview"; };
+const readHash = ():Section => { if(typeof window==="undefined")return "overview";try{return resolveSection(decodeURIComponent(window.location.hash.replace(/^#/,"")));}catch{return "overview";} };
 const dateOptions:DateRangePreset[]=["7d","30d","90d","ytd","12m","all"];
 
 export default function HQApp() {
@@ -36,7 +39,7 @@ export default function HQApp() {
  const [quickMenu,setQuickMenu]=useState(false);
  const [query,setQuery]=useState("");
  const [searchOpen,setSearchOpen]=useState(false);
- const [financeNonce,setFinanceNonce]=useState(0);
+ 
  const [focusProduct,setFocusProduct]=useState<string|null>(null);
 
  useEffect(()=>{hydrateFromStorage();const onHash=()=>setView(readHash());onHash();window.addEventListener("hashchange",onHash);return()=>window.removeEventListener("hashchange",onHash)},[]);
@@ -44,21 +47,21 @@ export default function HQApp() {
  useEffect(()=>{document.title=`${sections.find(s=>s.section===view)?.label??"Overview"} · Ryzova HQ (Demo)`},[view]);
 
  const go=(page:string)=>{
-   const next=valid.has(page as Section)?page as Section:"overview";
+   const next=resolveSection(page);
    setView(next);setMenu(false);setQuickMenu(false);setSearchOpen(false);
    if(typeof window!=="undefined"&&window.location.hash!==`#${next}`)window.location.hash=next;
  };
- const addTransaction=()=>{setFinanceNonce(n=>n+1);go("finance")};
+ const addTransaction=()=>go("daily-sheet");
  const notices=alerts(state).length;
  const matches=sections.filter(x=>[x.label,x.hint].join(" ").toLowerCase().includes(query.toLowerCase()));
  const productMatches=state.products.filter(x=>x.name.toLowerCase().includes(query.toLowerCase())).slice(0,4);
  const nav=(group:"main"|"insights"|"system")=>sections.filter(x=>x.group===group).map(({section,label,icon:Icon})=>
-   <button key={section} title={state.ui.sidebarCollapsed?label:undefined} onClick={()=>go(section)} className={`group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[12px] font-medium transition ${view===section?"border border-gold/20 bg-gold/[.12] text-gold shadow-[inset_3px_0_0_#D7B677]":"border border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground"}`}>
+   <button key={section} aria-label={label} title={state.ui.sidebarCollapsed?label:undefined} aria-current={view===section?"page":undefined} onClick={()=>go(section)} className={`group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[12px] font-medium transition ${view===section?"border border-gold/20 bg-gold/[.12] text-gold shadow-[inset_3px_0_0_#D7B677]":"border border-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground"}`}>
      <Icon size={17} className="shrink-0" aria-hidden/>
      {!state.ui.sidebarCollapsed&&<span className="truncate">{label}</span>}
      {view===section&&!state.ui.sidebarCollapsed&&<span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold"/>}
    </button>);
- const mobileNav=()=>sections.map(({section,label,icon:Icon})=><button key={section} onClick={()=>go(section)} className={`flex h-11 w-full items-center gap-3 rounded-xl px-4 text-xs transition ${view===section?"bg-gold/[.13] text-gold":"text-muted-foreground hover:bg-accent"}`}><Icon size={18}/>{label}</button>);
+ const mobileNav=()=>sections.map(({section,label,icon:Icon})=><button key={section} aria-current={view===section?"page":undefined} onClick={()=>go(section)} className={`flex h-11 w-full items-center gap-3 rounded-xl px-4 text-xs transition ${view===section?"bg-gold/[.13] text-gold":"text-muted-foreground hover:bg-accent"}`}><Icon size={18}/>{label}</button>);
  const label=sections.find(x=>x.section===view)?.label??"Overview";
  return <div className="min-h-screen bg-background text-foreground">
    {/* Desktop navigation */}
@@ -68,8 +71,8 @@ export default function HQApp() {
        {!state.ui.sidebarCollapsed&&<div><p className="text-[14px] font-semibold tracking-[.19em]">RYZOVA</p><p className="mt-0.5 text-[10px] tracking-[.31em] text-gold">HEADQUARTERS</p></div>}
      </div>
      <div className="flex-1 space-y-6 overflow-y-auto px-3 py-6">
-       <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">Workspace</p>}{nav("main")}</div>
-       <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">Intelligence</p>}{nav("insights")}</div>
+       <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">Daily workspace</p>}{nav("main")}</div>
+       <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">Advanced workspace</p>}{nav("insights")}</div>
        <div>{!state.ui.sidebarCollapsed&&<p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-muted-foreground/70">System</p>}{nav("system")}</div>
      </div>
      <div className="space-y-3 border-t border-sidebar-border p-3">
@@ -105,7 +108,7 @@ export default function HQApp() {
            <button title={`${notices} active alerts`} aria-label={`${notices} alerts, open overview`} onClick={()=>go("overview")} className="relative hidden h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:text-gold sm:grid"><Bell size={17}/>{notices>0&&<span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gold"/>}</button>
            <div className="relative">
              <button onClick={()=>setQuickMenu(v=>!v)} aria-expanded={quickMenu} className={buttonPrimary+" !h-10 !px-3 sm:!px-4"}><Plus size={17}/><span className="hidden sm:inline">Quick add</span><ChevronDown size={13} className="hidden sm:inline"/></button>
-             {quickMenu&&<div className="absolute right-0 top-12 z-50 w-52 rounded-xl border border-border bg-card p-2 shadow-2xl"><button onClick={addTransaction} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><WalletCards size={15} className="text-gold"/> New transaction</button><button onClick={()=>go("products")} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><Boxes size={15} className="text-gold"/> Product portfolio</button><button onClick={()=>go("operations")} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><Activity size={15} className="text-gold"/> Founder tasks</button></div>}
+             {quickMenu&&<div className="absolute right-0 top-12 z-50 w-52 rounded-xl border border-border bg-card p-2 shadow-2xl"><button onClick={addTransaction} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><WalletCards size={15} className="text-gold"/> Daily income / expense</button><button onClick={()=>go("products")} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><Boxes size={15} className="text-gold"/> Project Center</button><button onClick={()=>go("operations")} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs hover:bg-accent"><Activity size={15} className="text-gold"/> Founder tasks</button></div>}
            </div>
          </div>
        </div>
@@ -113,7 +116,8 @@ export default function HQApp() {
      </header>
      <main className="mx-auto min-h-[calc(100vh-170px)] w-full max-w-[1620px] px-4 py-6 pb-14 sm:px-7 sm:py-8">
        {view==="overview"?<Overview state={state} go={go} addTransaction={addTransaction}/>
-        :view==="finance"?<Finance state={state} quickAdd={financeNonce} closeQuickAdd={()=>{}}/>
+        :view==="finance"?<Finance state={state} quickAdd={0} closeQuickAdd={()=>{}}/>
+        :view==="daily-sheet"?<DailySheet state={state} go={go}/>
         :view==="products"?<Products state={state} focusProductId={focusProduct}/>
         :<OtherSection page={view} state={state} go={go}/>}
      </main>
