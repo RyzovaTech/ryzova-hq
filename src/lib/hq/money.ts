@@ -55,6 +55,7 @@ export function formatMoney(
   code: CurrencyCode,
   opts: { compact?: boolean; sign?: boolean; decimals?: number } = {},
 ): string {
+  if(!Number.isFinite(minor))return "Unavailable · FX required";
   const decimals = opts.decimals ?? 2;
   const value = minor / 10 ** decimals;
   const abs = Math.abs(value);

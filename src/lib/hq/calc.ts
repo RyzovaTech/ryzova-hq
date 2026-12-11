@@ -139,14 +139,9 @@ export function accountBalance(state: HQState, accountId: string, asOf: ISODate 
 
 export function currentRate(state: HQState, base: CurrencyCode, quote: CurrencyCode): number {
   if (base === quote) return 1;
-  const direct = [...state.rates]
-    .filter((r) => r.base === base && r.quote === quote)
-    .sort((a, b) => (a.rateDate < b.rateDate ? 1 : -1))[0];
-  if (direct) return direct.rate;
-  const inverse = [...state.rates]
-    .filter((r) => r.base === quote && r.quote === base)
-    .sort((a, b) => (a.rateDate < b.rateDate ? 1 : -1))[0];
-  return inverse ? 1 / inverse.rate : 1;
+  const candidate=state.rates.filter(r=>Number.isFinite(r.rate)&&r.rate>0&&r.rate<=1000000&&((r.base===base&&r.quote===quote)||(r.base===quote&&r.quote===base))).sort((a,b)=>b.rateDate.localeCompare(a.rateDate))[0];
+  if(!candidate)return NaN;
+  return candidate.base===base?candidate.rate:1/candidate.rate;
 }
 
 /** Rate for converting an original currency into the reporting currency. */

@@ -94,7 +94,7 @@ describe("demo data consistency", () => {
 
   it("project outstanding equals pending + overdue invoices", () => {
     const f = projectFinancials(s, "sp-retail");
-    expect(f.outstanding).toBe(325_000_00);
+    expect(f.outstanding).toBe(convertMinor(325_000_00,1/299.5));
   });
 
   it("MRR comes from active recurring income only", () => {

@@ -24,7 +24,7 @@ export function Overview({ state, go, addTransaction }: { state: HQState; go: (p
   const negativeRevenue=allocation.filter(a=>a.totals.revenue<0).reduce((n,a)=>n+a.totals.revenue,0);
   const expenses = expensesByCategory(state, range).slice(0, 5);
   const factor = currentRate(state,state.reportingCurrency,state.ui.displayCurrency);
-  const data = timeSeries(state.transactions, range, suggestGrouping(range)).map(x => ({ ...x, revenue: x.revenue * factor / 100, expenses: x.expenses * factor / 100, profit: x.profit * factor / 100 }));
+  const data = (Number.isFinite(factor)?timeSeries(state.transactions, range, suggestGrouping(range)):[]).map(x => ({ ...x, revenue: x.revenue * factor / 100, expenses: x.expenses * factor / 100, profit: x.profit * factor / 100 }));
   const active = activeUsers(state);
   const visible = (id: string) => state.ui.widgets.find(w => w.id === id)?.visible !== false;
   const recent = [...state.transactions].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5);

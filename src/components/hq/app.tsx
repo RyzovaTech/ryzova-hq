@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Activity, ArrowRight, Bell, BookOpenText, Boxes, BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, CircleHelp, Gem, History, LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, ShieldAlert, Sun, UsersRound, WalletCards, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { currentRate } from "@/lib/hq/calc";
 import { useHQ, hq, hydrateFromStorage } from "@/lib/hq/store";
 import { alerts } from "@/lib/hq/calc";
 import { RANGE_LABELS, resolveRange } from "@/lib/hq/dates";
@@ -103,7 +104,7 @@ export default function HQApp() {
          </div>
          <div className="ml-auto flex items-center gap-2">
            <select aria-label="Date range" className="hidden h-10 max-w-[145px] rounded-xl border border-border bg-card px-3 text-[11px] text-foreground outline-none md:block" value={state.ui.dateRange.preset==="custom"?"30d":state.ui.dateRange.preset} onChange={e=>hq.setUI({dateRange:resolveRange(e.target.value as DateRangePreset)})}>{dateOptions.map(p=><option key={p} value={p}>{RANGE_LABELS[p]}</option>)}</select>
-           <select aria-label="Display currency" className="h-10 rounded-xl border border-border bg-card px-2 text-[11px] font-semibold outline-none sm:px-3" value={state.ui.displayCurrency} onChange={e=>hq.setUI({displayCurrency:e.target.value})}>{state.currencies.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</select>
+           <select aria-label="Display currency" className="h-10 rounded-xl border border-border bg-card px-2 text-[11px] font-semibold outline-none sm:px-3" value={state.ui.displayCurrency} onChange={e=>hq.setUI({displayCurrency:e.target.value})}>{state.currencies.map(c=><option key={c.code} value={c.code} disabled={!Number.isFinite(currentRate(state,state.reportingCurrency,c.code))}>{c.code}</option>)}</select>
            <button title={state.ui.theme==="dark"?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle theme" className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:text-gold" onClick={()=>hq.setUI({theme:state.ui.theme==="dark"?"light":"dark"})}>{state.ui.theme==="dark"?<Sun size={17}/>:<Moon size={17}/>}</button>
            <button title={`${notices} active alerts`} aria-label={`${notices} alerts, open overview`} onClick={()=>go("overview")} className="relative hidden h-10 w-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:text-gold sm:grid"><Bell size={17}/>{notices>0&&<span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gold"/>}</button>
            <div className="relative">

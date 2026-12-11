@@ -6,6 +6,7 @@
  */
 import { addDays, addMonths, format, getDaysInMonth, startOfMonth, subMonths } from "date-fns";
 import { DEFAULT_CURRENCIES, convertMinor } from "./money";
+import { restateToUSD } from "./usd-migration";
 import { parse, todayISO, toISO } from "./dates";
 import type {
   ActivityEntry,
@@ -49,7 +50,7 @@ function rng(seed: number) {
 
 const MONTHS = 15;
 
-export function createSeed(today: string = todayISO()): HQState {
+export function createLegacySeed(today: string = todayISO()): HQState {
   const rand = rng(20261031);
   const t = parse(today);
   const firstMonth = startOfMonth(subMonths(t, MONTHS - 1));
@@ -419,4 +420,9 @@ export function createSeed(today: string = todayISO()): HQState {
       notificationsRead: [],
     },
   };
+}
+
+/** New workspaces use USD; the fictional legacy dataset uses an explicitly labeled sample restatement. */
+export function createSeed(today: string = todayISO()): HQState {
+  return restateToUSD(createLegacySeed(today), SAMPLE_USD_LKR);
 }
