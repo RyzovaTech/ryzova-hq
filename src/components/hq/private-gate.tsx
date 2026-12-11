@@ -55,10 +55,10 @@ export function HQEntry(){
  // SSR always renders a locked/loading screen; host and deployment mode resolve client-side.
  const [ready,setReady]=useState(false);useEffect(()=>setReady(true),[]);
  if(!ready)return <main className="p-6" role="status">Opening Ryzova HQ…</main>;
- const mode=import.meta.env.VITE_HQ_MODE as string|undefined;
+ const mode=import.meta.env['VITE_HQ_MODE'] as string|undefined;
  if(privateRequired(mode,window.location.hostname)){
-  const url=import.meta.env.VITE_HQ_SUPABASE_URL as string|undefined;
-  const key=import.meta.env.VITE_HQ_SUPABASE_PUBLISHABLE_KEY as string|undefined;
+  const url=import.meta.env['VITE_HQ_SUPABASE_URL'] as string|undefined;
+  const key=import.meta.env['VITE_HQ_SUPABASE_PUBLISHABLE_KEY'] as string|undefined;
   return <PrivateGate config={url&&key?{url,key}:null}/>;
  }
  return <HQApp/>;
