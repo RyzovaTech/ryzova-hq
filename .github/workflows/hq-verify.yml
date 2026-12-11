@@ -83,9 +83,35 @@ jobs:
           assert conf["auth"]["mfa"]["totp"]["enroll_enabled"]
           p.write_text(text)
           PY
+          # CLI applies migrations before starting PostgREST. Generate a single
+          # local migration from the four ordered candidates, keeping SQL bodies
+          # unchanged and letting the CLI manage the transaction.
+          supabase migration new --help
+          supabase migration new hq_candidate_bootstrap
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          paths = [
+              "supabase/hq5/001_workspace_candidate.sql",
+              "supabase/hq6/002_security_candidate.sql",
+              "supabase/hq6/003_private_assets_candidate.sql",
+              "supabase/hq9/004_ledger_history_candidate.sql",
+          ]
+          files = list(Path("supabase/migrations").glob("*_hq_candidate_bootstrap.sql"))
+          assert len(files) == 1
+          parts = []
+          for path in paths:
+              sql = (root / path).read_text()
+              assert len(re.findall(r"(?im)^begin;\s*$", sql)) == 1
+              assert len(re.findall(r"(?im)^commit;\s*$", sql)) == 1
+              sql = re.sub(r"(?im)^(begin|commit);[ \t]*$", "", sql)
+              parts.append("-- Source: " + path + "\n" + sql)
+          files[0].write_text("\n".join(parts))
+          PY
           supabase start --help
           supabase start
-      - name: Apply exact repository candidates and verify local APIs
+      - name: Verify migrated local stack and actual APIs
         shell: bash
         run: |
           set -euo pipefail
@@ -101,13 +127,7 @@ jobs:
           for key in ("DB_URL", "API_URL"):
               assert urlparse(os.environ[key]).hostname in ("127.0.0.1", "localhost", "::1"), "Nonlocal endpoint"
           PY
-          for migration in \
-            supabase/hq5/001_workspace_candidate.sql \
-            supabase/hq6/002_security_candidate.sql \
-            supabase/hq6/003_private_assets_candidate.sql \
-            supabase/hq9/004_ledger_history_candidate.sql; do
-            psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/$migration"
-          done
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select 'hq.workspace'::regclass, 'hq.members'::regclass, 'hq.revision_audit'::regclass, 'hq.ledger_history'::regclass;"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
           python3 "$GITHUB_WORKSPACE/supabase/ha2/verify_local_supabase.py"
       - name: Stop disposable stack
