@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
+import {createEmptyWorkspace} from "@/lib/hq/empty-workspace";
 import {HQAuth} from "@/lib/hq/hq-auth";
 import {CoreWorkspaceRepository} from "@/lib/hq/core-repository";
 import {beginPrivateWorkspace,commitPrivateWorkspace,lockPrivateWorkspace,usePrivateStatus} from "@/lib/hq/store";
@@ -11,7 +12,7 @@ export function privateRequired(mode:string|undefined,hostname:string):boolean {
 }
 export function PrivateGate({config}:{config:Config|null}){
  const [auth]=useState(()=>{try{return config?new HQAuth(config.url,config.key):null;}catch{return null;}});
- const [step,setStep]=useState<"login"|"mfa"|"workspace">("login");
+ const [step,setStep]=useState<"login"|"mfa"|"initialize"|"workspace">("login");
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");
  const [code,setCode]=useState("");const [factor,setFactor]=useState("");
  const [factors,setFactors]=useState<{id:string}[]>([]);
@@ -20,7 +21,7 @@ export function PrivateGate({config}:{config:Config|null}){
  const lock=(message="")=>{epoch.current++;auth?.lock();lockPrivateWorkspace();setStep("login");setPassword("");setCode("");setFactor("");setFactors([]);setBusy(false);setError(message);};
  useEffect(()=>{lockPrivateWorkspace();return()=>{epoch.current++;auth?.lock();lockPrivateWorkspace();};},[auth]);
  useEffect(()=>{
-  if(step!=="workspace"||!auth)return;
+  if((step!=="workspace"&&step!=="initialize")||!auth)return;
   let active=true,checking=false;
   const check=async()=>{if(checking||!active)return;checking=true;try{if(!await auth.accessToken()&&active)lock("Private session expired or access is unavailable. Sign in again.");}finally{checking=false;}};
   const timer=window.setInterval(()=>void check(),15000);
@@ -42,14 +43,26 @@ export function PrivateGate({config}:{config:Config|null}){
  const verify=async(e:FormEvent)=>{
   e.preventDefault();if(!auth||!config||busy)return;
   const attempt=++epoch.current;setBusy(true);setError("");
-  try{await auth.verify(factor,code);const repo=new CoreWorkspaceRepository(config.url,config.key,auth.accessToken);const record=await repo.load();if(attempt!==epoch.current)return;beginPrivateWorkspace(repo,record);setStep("workspace");}
+  try{await auth.verify(factor,code);const repo=new CoreWorkspaceRepository(config.url,config.key,auth.accessToken);const record=await repo.loadOptional();if(attempt!==epoch.current)return;if(record){beginPrivateWorkspace(repo,record);setStep("workspace");}else setStep("initialize");}
   catch{if(attempt===epoch.current)lock("Verification or workspace access failed. No local fallback.");}
   finally{if(attempt===epoch.current){setCode("");setBusy(false);}}
+ };
+ const initialize=async()=>{
+  if(!auth||!config||busy||step!=="initialize")return;
+  if(!window.confirm("Initialize an empty USD test workspace? No existing records will be overwritten."))return;
+  const attempt=++epoch.current;setBusy(true);setError("");
+  try{
+   const repo=new CoreWorkspaceRepository(config.url,config.key,auth.accessToken);
+   if(await repo.loadOptional())throw new Error("Workspace already exists; sign in again.");
+   const record=await repo.initialize(createEmptyWorkspace());
+   if(attempt!==epoch.current)return;beginPrivateWorkspace(repo,record);setStep("workspace");
+  }catch{if(attempt===epoch.current)lock("Initialization not confirmed. Sign in again; existing data was not overwritten.");}
+  finally{if(attempt===epoch.current)setBusy(false);}
  };
  const logout=()=>{if(status!=="clean"&&status!=="locked"&&!window.confirm("Discard changes not confirmed by the server and sign out?"))return;const revoke=auth?.signOut();lock();void revoke?.catch(()=>setError("Local session cleared. Remote sign-out could not be confirmed."));};
  const save=async()=>{setError("");try{await commitPrivateWorkspace();}catch{setError("Save not confirmed. Your staged changes remain in memory. Sign out and reload if the server revision changed.");}};
  if(step==="workspace"&&status!=="locked")return <><div role="region" aria-label="Private workspace persistence" className="sticky top-0 z-[100] flex flex-wrap items-center gap-3 border-b border-border bg-card p-3 text-xs"><strong>Private candidate · no real data until qualified</strong><span role="status">{status==="clean"?"Server-confirmed":status==="dirty"?"Unsaved changes":status==="saving"?"Saving…":"Save not confirmed"}</span><button className={buttonPrimary} disabled={status!=="dirty"&&status!=="error"} onClick={()=>void save()}>Save workspace</button><button className={buttonSecondary} disabled={status==="saving"} onClick={logout}>Sign out</button>{error&&<p role="alert" className="basis-full text-negative">{error}</p>}</div><div inert={status==="saving"}><HQApp privateMode/></div></>;
- return <main className="grid min-h-screen place-items-center bg-background p-4"><Card className="w-full max-w-md space-y-4 p-6"><h1 className="text-xl font-semibold">Ryzova HQ · Private access</h1><p className="text-sm text-muted-foreground">Approved accounts only. An enrolled authenticator is required.</p>{!auth?<p role="alert">Private workspace is not configured. Access is locked.</p>:step==="mfa"?<form className="space-y-3" onSubmit={verify}><FormField label="Authenticator"><select className={inputClass} value={factor} onChange={e=>setFactor(e.target.value)}>{factors.map((f,i)=><option key={f.id} value={f.id}>Authenticator {i+1}</option>)}</select></FormField><FormField label="Six-digit code"><input required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} className={inputClass} value={code} onChange={e=>setCode(e.target.value)}/></FormField><button className={buttonPrimary} disabled={busy}>Verify and open HQ</button><button type="button" className={buttonSecondary} onClick={()=>lock()}>Cancel</button></form>:<form className="space-y-3" onSubmit={login}><FormField label="Email"><input className={inputClass} type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></FormField><FormField label="Password"><input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></FormField><button className={buttonPrimary} disabled={busy}>Sign in</button></form>}{error&&<p role="alert" className="text-sm text-negative">{error}</p>}</Card></main>;
+ return <main className="grid min-h-screen place-items-center bg-background p-4"><Card className="w-full max-w-md space-y-4 p-6"><h1 className="text-xl font-semibold">Ryzova HQ · Private access</h1><p className="text-sm text-muted-foreground">Approved accounts only. An enrolled authenticator is required.</p>{!auth?<p role="alert">Private workspace is not configured. Access is locked.</p>:step==="initialize"?<div className="space-y-3"><p className="text-sm">No accessible workspace was found. An authorized member can explicitly initialize a clean USD test workspace. Existing records cannot be overwritten.</p><button className={buttonPrimary} disabled={busy} onClick={()=>void initialize()}>Initialize empty workspace</button><button className={buttonSecondary} onClick={()=>lock()}>Cancel</button></div>:step==="mfa"?<form className="space-y-3" onSubmit={verify}><FormField label="Authenticator"><select className={inputClass} value={factor} onChange={e=>setFactor(e.target.value)}>{factors.map((f,i)=><option key={f.id} value={f.id}>Authenticator {i+1}</option>)}</select></FormField><FormField label="Six-digit code"><input required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} className={inputClass} value={code} onChange={e=>setCode(e.target.value)}/></FormField><button className={buttonPrimary} disabled={busy}>Verify and open HQ</button><button type="button" className={buttonSecondary} onClick={()=>lock()}>Cancel</button></form>:<form className="space-y-3" onSubmit={login}><FormField label="Email"><input className={inputClass} type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></FormField><FormField label="Password"><input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></FormField><button className={buttonPrimary} disabled={busy}>Sign in</button></form>}{error&&<p role="alert" className="text-sm text-negative">{error}</p>}</Card></main>;
 }
 export function HQEntry(){
  // SSR always renders a locked/loading screen; host and deployment mode resolve client-side.
