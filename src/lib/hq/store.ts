@@ -8,6 +8,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { convertMinor } from "./money";
+import { applySheetBatch, type SheetRow } from "./daily-sheet";
 import { resolveRange } from "./dates";
 import { createSeed, DEFAULT_WIDGETS, STATE_VERSION } from "./seed";
 import type { ActivityEntry, HQState, Transaction, UIState } from "./types";
@@ -179,6 +180,24 @@ export const hq = {
       summary: `${input.id ? "Updated" : "Recorded"} ${tx.type.replace("_", " ")}: ${tx.description || tx.reference || tx.id}`,
     });
     return tx;
+  },
+  /** One validated, durable browser snapshot; no partial writes on failure. */
+  saveDailySheet(rows: SheetRow[]) {
+    const now = new Date().toISOString();
+    const batch = applySheetBatch(state, rows, now);
+    const existingIds = new Set(state.transactions.map(t=>t.id));
+    const activity: ActivityEntry[] = batch.changed.map(t=>({
+      id:newId("act"), at:now, actor:"Founder (demo)",
+      action:existingIds.has(t.id)?"updated":"created", entity:"transaction", entityId:t.id,
+      summary:(t.status==="cancelled"?"Cancelled":existingIds.has(t.id)?"Corrected":"Recorded")+" via Daily Sheet: "+t.description,
+    }));
+    const next = {...state, transactions:batch.transactions, activity:[...activity,...state.activity].slice(0,400)};
+    if(typeof window==="undefined") throw new Error("Daily Sheet requires browser storage.");
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+    catch { throw new Error("Browser storage unavailable or full. No sheet entries were saved."); }
+    state=next;
+    emit();
+    return batch.changed;
   },
   importTransactions(txs: Transaction[]) {
     update((s) => ({ ...s, transactions: [...txs, ...s.transactions] }), {
