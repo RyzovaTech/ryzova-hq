@@ -9,6 +9,8 @@
 import { useSyncExternalStore } from "react";
 import { validateWorkspace, type WorkspaceRecord, type CoreWorkspaceRepository } from "./core-repository";
 import { convertMinor } from "./money";
+import type {StudioCommand} from "./studio-operator";
+import {planStudioReceiptImport} from "./studio-receipt-import";
 import { applySheetBatch, type SheetRow } from "./daily-sheet";
 import { restateToUSD } from "./usd-migration";
 import { resolveRange } from "./dates";
@@ -230,6 +232,34 @@ export const hq = {
     state=next;
     emit();
     return batch.changed;
+  },
+  async readStudioOperatorSnapshot(){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace.");
+    const repo=privateRepository,epoch=generation;
+    const result=await repo.readStudioOperatorSnapshot();
+    if(epoch!==generation||privateStatus!=="clean")throw new Error("Private session or workspace changed.");
+    return result;
+  },
+  async executeStudioCommand(command:StudioCommand){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace.");
+    const repo=privateRepository,epoch=generation;
+    const result=await repo.executeStudioCommand(command);
+    if(epoch!==generation)throw new Error("Session changed; operation may have completed. Reconcile before retry.");
+    return result;
+  },
+  async readStudioReceipts(from:string,to:string){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace first.");
+    const repo=privateRepository,epoch=generation;
+    const records=await repo.readStudioReceiptFeed(from,to);
+    if(epoch!==generation||privateStatus!=="clean")throw new Error("Private session or workspace changed.");
+    return records;
+  },
+  /** Stages a manually reconciled Studio export in private memory. Existing CAS save is authoritative. */
+  stageStudioReceipts(raw:string,accountId:string){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace before staging Studio receipts.");
+    const plan=planStudioReceiptImport(state,raw,accountId);
+    if(plan.additions.length)update(s=>({...s,transactions:[...plan.additions,...s.transactions]}),{action:"imported",entity:"transaction",summary:"Staged "+plan.additions.length+" reviewed Studio receipt events"});
+    return plan;
   },
   importTransactions(txs: Transaction[]) {
     update((s) => ({ ...s, transactions: [...txs, ...s.transactions] }), {
