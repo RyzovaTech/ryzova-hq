@@ -42,7 +42,7 @@ export class CoreWorkspaceRepository {
   private async call(method:"GET"|"POST"|"PATCH",query:string,body?:unknown):Promise<WorkspaceRecord[]> {
     const token=await this.accessToken();
     if(!token) throw new Error("Sign in to HQ before accessing the backend.");
-    const res=await this.request(this.base+query,{method,headers:{apikey:this.publishableKey,Authorization:"Bearer "+token,"Accept-Profile":"hq","Content-Profile":"hq","Content-Type":"application/json",Prefer:"return=representation"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});
+    const res=await this.request.call(globalThis,this.base+query,{method,headers:{apikey:this.publishableKey,Authorization:"Bearer "+token,"Accept-Profile":"hq","Content-Profile":"hq","Content-Type":"application/json",Prefer:"return=representation"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});
     if(res.status===409||res.status===412)throw new WorkspaceConflict();
     if(!res.ok)throw new Error("HQ backend request failed ("+res.status+").");
     const rows:unknown=await res.json();
@@ -69,7 +69,7 @@ export class CoreWorkspaceRepository {
   }
   async save(expectedRevision:number,payload:HQState):Promise<WorkspaceRecord>{
     if(!Number.isInteger(expectedRevision)||expectedRevision<0||expectedRevision>=2147483647)throw new Error("Invalid workspace revision.");
-    const rows=await this.call("PATCH","?id=eq.1&revision=eq."+expectedRevision+"&select=*",{revision:expectedRevision+1,payload:validateWorkspace(payload)});
+    const rows=await this.call("PATCH","?id=eq.1&revision=eq."+expectedRevision+"&select=*",{revision:expectedRevision+1,payload:await this.assets.pack(validateWorkspace(payload))});
     if(rows.length!==1)throw new WorkspaceConflict();
     if(rows[0]!.revision!==expectedRevision+1)throw new Error("Unexpected revision returned by backend.");
     return rows[0]!;

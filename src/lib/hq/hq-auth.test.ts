@@ -1,5 +1,5 @@
 import {describe,expect,it,vi} from "vitest";
-import {HQAuth} from "./hq-auth";
+import {HQAuth,HQAuthRequestError} from "./hq-auth";
 const factor="10000000-0000-0000-0000-000000000001";
 const challenge="20000000-0000-0000-0000-000000000001";
 const reply=(v:unknown)=>new Response(JSON.stringify(v),{status:200});
@@ -10,6 +10,28 @@ function fixture(){
  return {request,auth};
 }
 describe("HQ6 auth coordinator",()=>{
+ it("uses browser fetch with the global receiver rather than the adapter instance",async()=>{
+  const responses=[reply({access_token:"first",expires_in:600}),reply({factors:[]}),reply(true)];
+  const browserFetch=vi.fn(function(this:unknown,_input:RequestInfo|URL,_init?:RequestInit){
+   if(this!==globalThis)throw new TypeError("Illegal invocation");
+   return Promise.resolve(responses.shift()!);
+  });
+  vi.stubGlobal("fetch",browserFetch);
+  try{
+   const auth=new HQAuth("https://example.supabase.co","sb_publishable_test");
+   await expect(auth.signIn("owner@example.com","fixture")).resolves.toEqual([]);
+   expect(browserFetch).toHaveBeenCalledTimes(3);
+   expect(auth.getState()).toBe("enrollment_required");
+  }finally{vi.unstubAllGlobals();}
+ });
+ it("reports sanitized transport stage and status without credentials or response bodies",async()=>{
+  const request=vi.fn<typeof fetch>().mockResolvedValueOnce(new Response("private response body",{status:400}));
+  const auth=new HQAuth("https://example.supabase.co","sb_publishable_test",request);
+  await expect(auth.signIn("owner@example.com","fixture-password")).rejects.toMatchObject({name:"HQAuthRequestError",stage:"password",status:400,message:"HQ password request failed (HTTP 400)."});
+  expect(await auth.accessToken()).toBeNull();
+  request.mockRejectedValueOnce(new Error("sensitive payload"));
+  await expect(auth.signIn("owner@example.com","fixture-password")).rejects.toBeInstanceOf(HQAuthRequestError);
+ });
  it("requires MFA plus server membership before releasing an access token",async()=>{
   const {request,auth}=fixture();
   await auth.signIn("owner@example.com","test-password");

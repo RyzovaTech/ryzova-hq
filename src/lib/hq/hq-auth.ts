@@ -4,6 +4,12 @@ type Factor={id:string;factor_type:string;status:string};
 type Session={access_token:string;expires_at?:number;expires_in?:number};
 type AuthState="locked"|"enrollment_required"|"mfa_required"|"authorized";
 export type Enrollment={id:string;secret:string};
+export class HQAuthRequestError extends Error {
+ constructor(readonly stage:"password"|"identity"|"membership"|"mfa"|"session",readonly status:number|null){
+  super("HQ "+stage+" request "+(status===null?"could not reach the server":"failed (HTTP "+status+")")+".");
+  this.name="HQAuthRequestError";
+ }
+}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const object=(v:unknown):Record<string,unknown>=>{
  if(!v||typeof v!=="object"||Array.isArray(v)) throw new Error("Unexpected authentication response.");
@@ -26,8 +32,10 @@ export class HQAuth {
    this.origin=u.origin;
  }
  private async call(path:string,method:"GET"|"POST",token:string|null,body?:unknown,profile?:string){
-   const response=await this.request(this.origin+path,{method,headers:{apikey:this.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(profile?{"Accept-Profile":profile,"Content-Profile":profile}:{})},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});
-   if(!response.ok)throw new Error("HQ authentication or access check failed.");
+   const stage=path.startsWith("/auth/v1/token")?"password":path==="/auth/v1/user"?"identity":path.startsWith("/rest/v1/")?"membership":path.startsWith("/auth/v1/factors")?"mfa":"session";
+   let response:Response;
+   try{response=await this.request.call(globalThis,this.origin+path,{method,headers:{apikey:this.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(profile?{"Accept-Profile":profile,"Content-Profile":profile}:{})},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});}catch{throw new HQAuthRequestError(stage,null);}
+   if(!response.ok)throw new HQAuthRequestError(stage,response.status);
    return response.status===204?null:await response.json() as unknown;
  }
  private accept(raw:unknown){

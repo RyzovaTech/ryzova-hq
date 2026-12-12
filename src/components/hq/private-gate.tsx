@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {createEmptyWorkspace} from "@/lib/hq/empty-workspace";
-import {HQAuth} from "@/lib/hq/hq-auth";
+import {HQAuth,HQAuthRequestError} from "@/lib/hq/hq-auth";
 import {CoreWorkspaceRepository} from "@/lib/hq/core-repository";
 import {beginPrivateWorkspace,commitPrivateWorkspace,lockPrivateWorkspace,usePrivateStatus} from "@/lib/hq/store";
 import HQApp from "./app";
@@ -37,7 +37,7 @@ export function PrivateGate({config}:{config:Config|null}){
   e.preventDefault();if(!auth||busy)return;
   const attempt=++epoch.current;setBusy(true);setError("");
   try{const list=await auth.signIn(email,password);if(attempt!==epoch.current)return;setFactors(list);setFactor(list[0]?.id??"");setStep(list.length?"mfa":"setup");}
-  catch{if(attempt===epoch.current)lock("Sign-in failed. Use an approved HQ account.");}
+  catch(err){if(attempt===epoch.current)lock(err instanceof HQAuthRequestError?err.message+" Sign-in not completed.":"Sign-in failed. Use an approved HQ account.");}
   finally{if(attempt===epoch.current){setPassword("");setBusy(false);}}
  };
  const enroll=async()=>{

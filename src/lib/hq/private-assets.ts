@@ -38,7 +38,7 @@ export class PrivateAssets {
   if(!token)throw new Error("Private asset access requires authentication.");
   const headers:Record<string,string>={apikey:this.key,Authorization:"Bearer "+token};
   if(body){headers["Content-Type"]="image/"+kind;headers["x-upsert"]="false";}
-  return this.request(this.origin+"/storage/v1/object/"+(method==="GET"?"authenticated/":"")+"hq-assets/"+path,{method,headers,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body?{body:body.buffer as ArrayBuffer}:{})});
+  return this.request.call(globalThis,this.origin+"/storage/v1/object/"+(method==="GET"?"authenticated/":"")+"hq-assets/"+path,{method,headers,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body?{body:body.buffer as ArrayBuffer}:{})});
  }
  private async read(path:string):Promise<string|null>{
   const response=await this.call("GET",path);
