@@ -45,3 +45,99 @@ jobs:
         env:
           PGPASSWORD: hq_fixture_only
         run: psql -h 127.0.0.1 -U postgres -d hq_fixture -v ON_ERROR_STOP=1 -f supabase/hq9/verify_disposable.sql
+
+  hq-local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - name: Initialize disposable local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hq-local-stack"
+          cd "$RUNNER_TEMP/hq-local-stack"
+          supabase init --help
+          supabase init
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, tomllib
+          p = Path("supabase/config.toml")
+          text = p.read_text()
+          text, n = re.subn(r'(?m)^schemas\s*=.*$', 'schemas = ["public", "graphql_public", "hq"]', text, count=1)
+          assert n == 1, "Cannot configure exposed schemas"
+          text, n = re.subn(r'(?m)^major_version\s*=.*$', 'major_version = 17', text, count=1)
+          assert n == 1, "Cannot pin local PostgreSQL version"
+          pattern = r'(?m)^\[auth\.mfa\.totp\][^\n]*\n(?:(?!\[)[^\n]*\n)*'
+          section = "[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n"
+          text, n = re.subn(pattern, lambda _: section, text, count=1)
+          if not n:
+              text += "\n" + section
+          conf = tomllib.loads(text)
+          assert conf["api"]["schemas"] == ["public", "graphql_public", "hq"]
+          assert conf["auth"]["mfa"]["totp"]["enroll_enabled"]
+          p.write_text(text)
+          PY
+          # CLI applies migrations before starting PostgREST. Generate a single
+          # local migration from the ordered candidates, keeping SQL bodies
+          # unchanged and letting the CLI manage the transaction.
+          supabase migration new --help
+          supabase migration new hq_candidate_bootstrap
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          paths = [
+              "supabase/hq5/001_workspace_candidate.sql",
+              "supabase/hq6/002_security_candidate.sql",
+              "supabase/hq6/003_private_assets_candidate.sql",
+              "supabase/hq9/004_ledger_history_candidate.sql",
+              "supabase/ha4/enrollment_candidate.sql",
+          ]
+          files = list(Path("supabase/migrations").glob("*_hq_candidate_bootstrap.sql"))
+          assert len(files) == 1
+          parts = []
+          for path in paths:
+              sql = (root / path).read_text()
+              assert len(re.findall(r"(?im)^begin;\s*$", sql)) == 1
+              assert len(re.findall(r"(?im)^commit;\s*$", sql)) == 1
+              sql = re.sub(r"(?im)^(begin|commit);[ \t]*$", "", sql)
+              parts.append("-- Source: " + path + "\n" + sql)
+          files[0].write_text("\n".join(parts))
+          PY
+          supabase start --help
+          supabase start
+      - name: Verify migrated local stack and actual APIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/hq-local-stack"
+          supabase status --help
+          supabase status -o env > "$RUNNER_TEMP/hq-local.env"
+          set -a
+          source "$RUNNER_TEMP/hq-local.env"
+          set +a
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          for key in ("DB_URL", "API_URL"):
+              assert urlparse(os.environ[key]).hostname in ("127.0.0.1", "localhost", "::1"), "Nonlocal endpoint"
+          PY
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select 'hq.workspace'::regclass, 'hq.members'::regclass, 'hq.revision_audit'::regclass, 'hq.ledger_history'::regclass;"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
+          python3 "$GITHUB_WORKSPACE/supabase/ha2/verify_local_supabase.py"
+      - name: Stop disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/hq-local-stack/supabase" ]; then
+            cd "$RUNNER_TEMP/hq-local-stack"
+            supabase stop --help
+            supabase stop --no-backup
+          fi
+          rm -f "$RUNNER_TEMP/hq-local.env"

@@ -8,6 +8,15 @@ const payload={...createSeed(),transactions:[]};
 const record=(revision:number)=>({id:1,revision,payload,updated_at:"2026-12-11T12:00:00Z",updated_by:null});
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 describe("HQ5 Core persistence adapter",()=>{
+  it("uses the browser global fetch receiver for workspace requests",async()=>{
+    const nativeLike=vi.fn(function(this:unknown,_input:RequestInfo|URL,_init?:RequestInit){
+      if(this!==globalThis)throw new TypeError("Illegal invocation");
+      return Promise.resolve(reply([record(2)]));
+    });
+    vi.stubGlobal("fetch",nativeLike);
+    try{expect((await new CoreWorkspaceRepository(url,key,async()=>"token").load()).revision).toBe(2);}
+    finally{vi.unstubAllGlobals();}
+  });
   it("uses authenticated isolated schema requests and decodes the workspace",async()=>{
     const mock=vi.fn<typeof fetch>().mockResolvedValue(reply([record(2)]));
     const repo=new CoreWorkspaceRepository(url,key,async()=>"user-token",mock);

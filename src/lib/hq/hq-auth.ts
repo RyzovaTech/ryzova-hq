@@ -2,7 +2,14 @@ import type { AccessTokenProvider } from "./core-repository";
 
 type Factor={id:string;factor_type:string;status:string};
 type Session={access_token:string;expires_at?:number;expires_in?:number};
-type AuthState="locked"|"mfa_required"|"authorized";
+type AuthState="locked"|"enrollment_required"|"mfa_required"|"authorized";
+export type Enrollment={id:string;secret:string};
+export class HQAuthRequestError extends Error {
+ constructor(readonly stage:"password"|"identity"|"membership"|"mfa"|"session",readonly status:number|null){
+  super("HQ "+stage+" request "+(status===null?"could not reach the server":"failed (HTTP "+status+")")+".");
+  this.name="HQAuthRequestError";
+ }
+}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const object=(v:unknown):Record<string,unknown>=>{
  if(!v||typeof v!=="object"||Array.isArray(v)) throw new Error("Unexpected authentication response.");
@@ -10,12 +17,14 @@ const object=(v:unknown):Record<string,unknown>=>{
 };
 /** In-memory session coordinator. Never uses localStorage, cookies, refresh tokens or signup.
  * Database membership and session checks are authoritative; decoded JWT claims are UI hints only.
- * Not wired to the demo app. Enrollment must be performed by an approved account separately. */
+ * Enrollment requires a separate live membership check; AAL1 never receives workspace access. */
 export class HQAuth {
  private token:string|null=null;
  private expires=0;
  private epoch=0;
  private status:AuthState="locked";
+ private enrollmentId:string|null=null;
+ private factorIds=new Set<string>();
  private readonly origin:string;
  constructor(url:string,private readonly key:string,private readonly request:typeof fetch=fetch){
    const u=new URL(url);
@@ -23,8 +32,10 @@ export class HQAuth {
    this.origin=u.origin;
  }
  private async call(path:string,method:"GET"|"POST",token:string|null,body?:unknown,profile?:string){
-   const response=await this.request(this.origin+path,{method,headers:{apikey:this.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(profile?{"Accept-Profile":profile}:{})},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});
-   if(!response.ok)throw new Error("HQ authentication or access check failed.");
+   const stage=path.startsWith("/auth/v1/token")?"password":path==="/auth/v1/user"?"identity":path.startsWith("/rest/v1/")?"membership":path.startsWith("/auth/v1/factors")?"mfa":"session";
+   let response:Response;
+   try{response=await this.request.call(globalThis,this.origin+path,{method,headers:{apikey:this.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(profile?{"Accept-Profile":profile,"Content-Profile":profile}:{})},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000),...(body===undefined?{}:{body:JSON.stringify(body)})});}catch{throw new HQAuthRequestError(stage,null);}
+   if(!response.ok)throw new HQAuthRequestError(stage,response.status);
    return response.status===204?null:await response.json() as unknown;
  }
  private accept(raw:unknown){
@@ -37,27 +48,45 @@ export class HQAuth {
  private ensure(epoch:number){if(epoch!==this.epoch)throw new Error("Authentication attempt superseded.");}
  private current(){if(!this.token||this.expires<=Date.now()/1000){this.lock();throw new Error("Session expired. Sign in again.");}return this.token;}
  getState():AuthState {if(this.expires<=Date.now()/1000&&this.token)this.lock();return this.status;}
- lock(){this.epoch++;this.token=null;this.expires=0;this.status="locked";}
- async signIn(email:string,password:string):Promise<Factor[]> {
+ lock(){this.epoch++;this.token=null;this.expires=0;this.status="locked";this.enrollmentId=null;this.factorIds.clear();}
+ async signIn(email:string,password:string,captchaToken?:string):Promise<Factor[]> {
    this.lock();const epoch=this.epoch;
    try{
-     const raw=await this.call("/auth/v1/token?grant_type=password","POST",null,{email:email.trim(),password});
+     const raw=await this.call("/auth/v1/token?grant_type=password","POST",null,{email:email.trim().toLowerCase(),password,...(captchaToken?{gotrue_meta_security:{captcha_token:captchaToken}}:{})});
      this.ensure(epoch);this.accept(raw);
      const user=object(await this.call("/auth/v1/user","GET",this.current()));this.ensure(epoch);
      const factors=Array.isArray(user["factors"])?user["factors"].filter((f):f is Factor=>!!f&&typeof f==="object"&&typeof f.id==="string"&&uuid.test(f.id)&&f.factor_type==="totp"&&f.status==="verified"):[];
-     if(!factors.length)throw new Error("Verified authenticator required. Contact the HQ administrator.");
-     this.status="mfa_required";return factors;
+     await this.checkEnrollment();this.ensure(epoch);
+     this.factorIds=new Set(factors.map(f=>f.id));
+     this.status=factors.length?"mfa_required":"enrollment_required";return factors;
+   }catch(err){if(epoch===this.epoch)this.lock();throw err;}
+ }
+ private async checkEnrollment(){
+   const allowed=await this.call("/rest/v1/rpc/enrollment_allowed","POST",this.current(),{},"hq");
+   if(allowed!==true)throw new Error("HQ account is not authorized.");
+ }
+ async enroll():Promise<Enrollment>{
+   if(this.status!=="enrollment_required"||this.enrollmentId)throw new Error("Authenticator setup is not available.");
+   const epoch=this.epoch;
+   try{
+     await this.checkEnrollment();this.ensure(epoch);
+     const raw=object(await this.call("/auth/v1/factors","POST",this.current(),{factor_type:"totp",friendly_name:"Ryzova HQ "+crypto.randomUUID().slice(0,8)}));this.ensure(epoch);
+     const id=raw["id"],totp=object(raw["totp"]),secret=totp["secret"];
+     if(typeof id!=="string"||!uuid.test(id)||typeof secret!=="string"||!/^[A-Z2-7]{16,128}={0,6}$/i.test(secret))throw new Error("Invalid authenticator setup response.");
+     this.enrollmentId=id;this.factorIds.add(id);this.status="mfa_required";
+     return {id,secret};
    }catch(err){if(epoch===this.epoch)this.lock();throw err;}
  }
  async verify(factorId:string,code:string){
-   if(this.status!=="mfa_required"||!uuid.test(factorId)||!/^\d{6}$/.test(code))throw new Error("Enter a valid authenticator code.");
+   if(this.status!=="mfa_required"||!this.factorIds.has(factorId)||!uuid.test(factorId)||!/^\d{6}$/.test(code))throw new Error("Enter a valid authenticator code.");
    const epoch=this.epoch;
+   let elevated=false;
    try{
      const challenge=object(await this.call("/auth/v1/factors/"+factorId+"/challenge","POST",this.current(),{}));this.ensure(epoch);
      if(typeof challenge["id"]!=="string"||!uuid.test(challenge["id"]))throw new Error("Invalid MFA challenge.");
-     const verified=await this.call("/auth/v1/factors/"+factorId+"/verify","POST",this.current(),{challenge_id:challenge["id"],code});this.ensure(epoch);this.accept(verified);
-     await this.checkMembership();this.ensure(epoch);this.status="authorized";
-   }catch(err){if(epoch===this.epoch)this.lock();throw err;}
+     const verified=await this.call("/auth/v1/factors/"+factorId+"/verify","POST",this.current(),{challenge_id:challenge["id"],code});this.ensure(epoch);elevated=true;this.accept(verified);
+     await this.checkMembership();this.ensure(epoch);this.enrollmentId=null;this.factorIds.clear();this.status="authorized";
+   }catch(err){if(epoch===this.epoch&&elevated)this.lock();throw err;}
  }
  private async checkMembership(){
    const rows=await this.call("/rest/v1/members?select=slot","GET",this.current(),undefined,"hq");
