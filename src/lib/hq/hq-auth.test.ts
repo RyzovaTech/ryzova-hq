@@ -10,6 +10,12 @@ function fixture(){
  return {request,auth};
 }
 describe("HQ6 auth coordinator",()=>{
+ it("passes the single-use Turnstile token in the GoTrue password request",async()=>{
+  const {auth,request}=fixture();
+  await auth.signIn("Owner@Example.com","fixture-password","fixture-captcha");
+  expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body))).toEqual({email:"owner@example.com",password:"fixture-password",gotrue_meta_security:{captcha_token:"fixture-captcha"}});
+  expect(await auth.accessToken()).toBeNull();
+ });
  it("uses browser fetch with the global receiver rather than the adapter instance",async()=>{
   const responses=[reply({access_token:"first",expires_in:600}),reply({factors:[]}),reply(true)];
   const browserFetch=vi.fn(function(this:unknown,_input:RequestInfo|URL,_init?:RequestInit){

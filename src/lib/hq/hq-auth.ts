@@ -49,10 +49,10 @@ export class HQAuth {
  private current(){if(!this.token||this.expires<=Date.now()/1000){this.lock();throw new Error("Session expired. Sign in again.");}return this.token;}
  getState():AuthState {if(this.expires<=Date.now()/1000&&this.token)this.lock();return this.status;}
  lock(){this.epoch++;this.token=null;this.expires=0;this.status="locked";this.enrollmentId=null;this.factorIds.clear();}
- async signIn(email:string,password:string):Promise<Factor[]> {
+ async signIn(email:string,password:string,captchaToken?:string):Promise<Factor[]> {
    this.lock();const epoch=this.epoch;
    try{
-     const raw=await this.call("/auth/v1/token?grant_type=password","POST",null,{email:email.trim(),password});
+     const raw=await this.call("/auth/v1/token?grant_type=password","POST",null,{email:email.trim().toLowerCase(),password,...(captchaToken?{gotrue_meta_security:{captcha_token:captchaToken}}:{})});
      this.ensure(epoch);this.accept(raw);
      const user=object(await this.call("/auth/v1/user","GET",this.current()));this.ensure(epoch);
      const factors=Array.isArray(user["factors"])?user["factors"].filter((f):f is Factor=>!!f&&typeof f==="object"&&typeof f.id==="string"&&uuid.test(f.id)&&f.factor_type==="totp"&&f.status==="verified"):[];
