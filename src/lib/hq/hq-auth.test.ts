@@ -68,7 +68,7 @@ describe("HQ6 auth coordinator",()=>{
   expect(auth.getState()).toBe("enrollment_required");
   expect(await auth.accessToken()).toBeNull();
   request.mockResolvedValueOnce(reply(true)).mockResolvedValueOnce(reply({id:factor,totp:{secret:"JBSWY3DPEHPK3PXP"}}));
-  expect(await auth.enroll()).toEqual({id:factor,secret:"JBSWY3DPEHPK3PXP"});
+  expect(await auth.enroll()).toEqual({id:factor,secret:"JBSWY3DPEHPK3PXP",qrImage:null});
   expect(await auth.accessToken()).toBeNull();
   request.mockResolvedValueOnce(reply({id:challenge})).mockResolvedValueOnce(new Response("{}",{status:403}));
   await expect(auth.verify(factor,"123456")).rejects.toThrow();
@@ -76,6 +76,17 @@ describe("HQ6 auth coordinator",()=>{
   request.mockResolvedValueOnce(reply({id:challenge})).mockResolvedValueOnce(reply({access_token:"second",expires_in:600})).mockResolvedValueOnce(reply([{slot:2}]));
   await auth.verify(factor,"123456");
   expect(auth.getState()).toBe("authorized");
+ });
+ it("returns the provider enrollment QR as an isolated local image",async()=>{
+  const request=vi.fn<typeof fetch>();
+  const auth=new HQAuth("https://example.supabase.co","sb_publishable_test",request);
+  request.mockResolvedValueOnce(reply({access_token:"first",expires_in:600})).mockResolvedValueOnce(reply({factors:[]})).mockResolvedValueOnce(reply(true));
+  await auth.signIn("owner@example.com","fixture");
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M0 0h10v10H0z"/></svg>';
+  request.mockResolvedValueOnce(reply(true)).mockResolvedValueOnce(reply({id:factor,totp:{secret:"JBSWY3DPEHPK3PXP",qr_code:svg}}));
+  const result=await auth.enroll();
+  expect(result.qrImage).toBe("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg));
+  expect(await auth.accessToken()).toBeNull();
  });
  it("never exposes a token after logout even if the logout request fails",async()=>{
   const {request,auth}=fixture();

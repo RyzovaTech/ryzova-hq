@@ -1,9 +1,10 @@
 import type { AccessTokenProvider } from "./core-repository";
+import {enrollmentQrImage} from "./enrollment-qr";
 
 type Factor={id:string;factor_type:string;status:string};
 type Session={access_token:string;expires_at?:number;expires_in?:number};
 type AuthState="locked"|"enrollment_required"|"mfa_required"|"authorized";
-export type Enrollment={id:string;secret:string};
+export type Enrollment={id:string;secret:string;qrImage:string|null};
 export class HQAuthRequestError extends Error {
  constructor(readonly stage:"password"|"identity"|"membership"|"mfa"|"session",readonly status:number|null){
   super("HQ "+stage+" request "+(status===null?"could not reach the server":"failed (HTTP "+status+")")+".");
@@ -74,7 +75,7 @@ export class HQAuth {
      const id=raw["id"],totp=object(raw["totp"]),secret=totp["secret"];
      if(typeof id!=="string"||!uuid.test(id)||typeof secret!=="string"||!/^[A-Z2-7]{16,128}={0,6}$/i.test(secret))throw new Error("Invalid authenticator setup response.");
      this.enrollmentId=id;this.factorIds.add(id);this.status="mfa_required";
-     return {id,secret};
+     return {id,secret,qrImage:enrollmentQrImage(totp["qr_code"])};
    }catch(err){if(epoch===this.epoch)this.lock();throw err;}
  }
  async verify(factorId:string,code:string){
