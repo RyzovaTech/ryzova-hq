@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { validateWorkspace, type WorkspaceRecord, type CoreWorkspaceRepository } from "./core-repository";
 import { convertMinor } from "./money";
+import {planStudioReceiptImport} from "./studio-receipt-import";
 import { applySheetBatch, type SheetRow } from "./daily-sheet";
 import { restateToUSD } from "./usd-migration";
 import { resolveRange } from "./dates";
@@ -230,6 +231,13 @@ export const hq = {
     state=next;
     emit();
     return batch.changed;
+  },
+  /** Stages a manually reconciled Studio export in private memory. Existing CAS save is authoritative. */
+  stageStudioReceipts(raw:string,accountId:string){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace before staging Studio receipts.");
+    const plan=planStudioReceiptImport(state,raw,accountId);
+    if(plan.additions.length)update(s=>({...s,transactions:[...plan.additions,...s.transactions]}),{action:"imported",entity:"transaction",summary:"Staged "+plan.additions.length+" reviewed Studio receipt events"});
+    return plan;
   },
   importTransactions(txs: Transaction[]) {
     update((s) => ({ ...s, transactions: [...txs, ...s.transactions] }), {
