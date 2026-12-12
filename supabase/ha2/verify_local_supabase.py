@@ -82,6 +82,12 @@ owner_id, owner_aal1 = new_user("owner")
 second_id, second_aal1 = new_user("second")
 outsider_id, outsider_aal1 = new_user("outsider")
 sql(f"insert into hq.members(slot,user_id) values(1,'{owner_id}'),(2,'{second_id}');")
+for token in (owner_aal1, second_aal1):
+    assert ok("POST", "/rest/v1/rpc/enrollment_allowed", token, {}, "hq") is True
+    no_read("/rest/v1/members?select=slot", token)
+assert ok("POST", "/rest/v1/rpc/enrollment_allowed", outsider_aal1, {}, "hq") is False
+status, _ = request("POST", "/rest/v1/rpc/enrollment_allowed", ANON, {}, "hq")
+assert status in (401,403,404)
 owner, second, outsider = (elevate(t) for t in (owner_aal1, second_aal1, outsider_aal1))
 assert ok("GET", "/rest/v1/members?select=slot", owner, profile="hq") == [{"slot":1}]
 assert ok("GET", "/rest/v1/members?select=slot", second, profile="hq") == [{"slot":2}]
@@ -129,5 +135,6 @@ print("PASS actual Storage private upload/download isolation")
 # Delete only the disposable test session, not the user or shared database data.
 sql(f"delete from auth.sessions where user_id='{owner_id}';")
 no_read("/rest/v1/workspace?select=*", owner)
+assert ok("POST", "/rest/v1/rpc/enrollment_allowed", owner, {}, "hq") is False
 assert workspace(second)[0]["revision"] == 2
 print("PASS revoked session loses API access; second member remains authorized")

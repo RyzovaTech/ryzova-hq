@@ -84,7 +84,7 @@ jobs:
           p.write_text(text)
           PY
           # CLI applies migrations before starting PostgREST. Generate a single
-          # local migration from the four ordered candidates, keeping SQL bodies
+          # local migration from the ordered candidates, keeping SQL bodies
           # unchanged and letting the CLI manage the transaction.
           supabase migration new --help
           supabase migration new hq_candidate_bootstrap
@@ -97,6 +97,7 @@ jobs:
               "supabase/hq6/002_security_candidate.sql",
               "supabase/hq6/003_private_assets_candidate.sql",
               "supabase/hq9/004_ledger_history_candidate.sql",
+              "supabase/ha4/enrollment_candidate.sql",
           ]
           files = list(Path("supabase/migrations").glob("*_hq_candidate_bootstrap.sql"))
           assert len(files) == 1
