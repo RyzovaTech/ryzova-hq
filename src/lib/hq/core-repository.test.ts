@@ -58,3 +58,22 @@ describe("Studio receipt feed",()=>{
   await expect(repo.readStudioReceiptFeed("2026-12-12","2026-12-12")).rejects.toThrow("Incomplete");
  });
 });
+
+describe("Studio operator bridge",()=>{
+ it("requires an authorized session and uses only fixed Studio RPC endpoints",async()=>{
+  const mock=vi.fn<typeof fetch>().mockResolvedValue(reply({requests:[],orders:[],invoices:[],previews:[],receipts:[]}));
+  await expect(new CoreWorkspaceRepository(url,key,async()=>null,mock).readStudioOperatorSnapshot()).rejects.toThrow("Authorized");
+  expect(mock).not.toHaveBeenCalled();
+  const repo=new CoreWorkspaceRepository(url,key,async()=>"token",mock);
+  expect((await repo.readStudioOperatorSnapshot()).orders).toEqual([]);
+  expect(mock).toHaveBeenCalledWith(url+"/rest/v1/rpc/hq_operator_snapshot",expect.objectContaining({method:"POST",headers:expect.objectContaining({"Content-Profile":"studio",Authorization:"Bearer token"})}));
+ });
+ it("keeps the command id stable and refuses malformed success",async()=>{
+  const mock=vi.fn<typeof fetch>().mockResolvedValueOnce(reply({qa_recorded:true})).mockResolvedValueOnce(reply({unexpected:true}));
+  const repo=new CoreWorkspaceRepository(url,key,async()=>"token",mock);
+  const command={requestId:"00000000-0000-4000-8000-000000000001",action:"qa" as const,payload:{order_id:"test",evidence:"synthetic test evidence"}};
+  expect(await repo.executeStudioCommand(command)).toEqual({qa_recorded:true});
+  expect(mock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({p_request_id:command.requestId,p_action:"qa",p_payload:command.payload}));
+  await expect(repo.executeStudioCommand(command)).rejects.toThrow("not confirmed");
+ });
+});

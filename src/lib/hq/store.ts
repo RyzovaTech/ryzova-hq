@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { validateWorkspace, type WorkspaceRecord, type CoreWorkspaceRepository } from "./core-repository";
 import { convertMinor } from "./money";
+import type {StudioCommand} from "./studio-operator";
 import {planStudioReceiptImport} from "./studio-receipt-import";
 import { applySheetBatch, type SheetRow } from "./daily-sheet";
 import { restateToUSD } from "./usd-migration";
@@ -231,6 +232,20 @@ export const hq = {
     state=next;
     emit();
     return batch.changed;
+  },
+  async readStudioOperatorSnapshot(){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace.");
+    const repo=privateRepository,epoch=generation;
+    const result=await repo.readStudioOperatorSnapshot();
+    if(epoch!==generation||privateStatus!=="clean")throw new Error("Private session or workspace changed.");
+    return result;
+  },
+  async executeStudioCommand(command:StudioCommand){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace.");
+    const repo=privateRepository,epoch=generation;
+    const result=await repo.executeStudioCommand(command);
+    if(epoch!==generation)throw new Error("Session changed; operation may have completed. Reconcile before retry.");
+    return result;
   },
   async readStudioReceipts(from:string,to:string){
     if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace first.");

@@ -1,4 +1,5 @@
 import type { HQState } from "./types";
+import {decodeStudioSnapshot,type StudioCommand,type StudioSnapshot} from "./studio-operator";
 import {parseStudioReceiptExport,type StudioReceiptEvent} from "./studio-receipt-import";
 
 export type WorkspaceRecord={id:1;revision:number;payload:HQState;updated_at:string;updated_by:string|null};
@@ -45,6 +46,24 @@ export class CoreWorkspaceRepository {
     const rows:unknown=await res.json();
     if(!Array.isArray(rows))throw new Error("Invalid backend response.");
     return rows.map(decodeRecord);
+  }
+  private async studioOperatorCall(name:"hq_operator_snapshot"|"hq_operator_command",body:unknown):Promise<unknown>{
+    const token=await this.accessToken();
+    if(!token)throw new Error("Authorized HQ session required.");
+    const response=await this.request(new URL(this.base).origin+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:this.publishableKey,Authorization:"Bearer "+token,"Accept-Profile":"studio","Content-Profile":"studio","Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error("Studio operator request not confirmed (HTTP "+response.status+").");
+    return response.json() as Promise<unknown>;
+  }
+  async readStudioOperatorSnapshot():Promise<StudioSnapshot>{
+    return decodeStudioSnapshot(await this.studioOperatorCall("hq_operator_snapshot",{}));
+  }
+  async executeStudioCommand(command:StudioCommand):Promise<Record<string,unknown>>{
+    const v=await this.studioOperatorCall("hq_operator_command",{p_request_id:command.requestId,p_action:command.action,p_payload:command.payload});
+    if(!isObject(v)||Object.keys(v).length!==1)throw new Error("Studio command result not confirmed.");
+    const expected={approve:"order_id",receipt:"receipt_id",preview:"preview_id",qa:"qa_recorded",reverse:"reversal_recorded",release:"manifest_registered"}[command.action];
+    const result=v[expected];
+    if((command.action==="approve"||command.action==="receipt"||command.action==="preview")?(typeof result!=="string"||!result):result!==true)throw new Error("Studio command result not confirmed.");
+    return v;
   }
   async readStudioReceiptFeed(from:string,to:string):Promise<StudioReceiptEvent[]> {
     const valid=(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
