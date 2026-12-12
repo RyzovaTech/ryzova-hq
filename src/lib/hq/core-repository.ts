@@ -1,4 +1,5 @@
 import type { HQState } from "./types";
+import {parseStudioReceiptExport,type StudioReceiptEvent} from "./studio-receipt-import";
 
 export type WorkspaceRecord={id:1;revision:number;payload:HQState;updated_at:string;updated_by:string|null};
 export type AccessTokenProvider=()=>Promise<string|null>;
@@ -44,6 +45,27 @@ export class CoreWorkspaceRepository {
     const rows:unknown=await res.json();
     if(!Array.isArray(rows))throw new Error("Invalid backend response.");
     return rows.map(decodeRecord);
+  }
+  async readStudioReceiptFeed(from:string,to:string):Promise<StudioReceiptEvent[]> {
+    const valid=(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+    if(!valid(from)||!valid(to)||from>to)throw new Error("Choose a valid receipt date range.");
+    const token=await this.accessToken();
+    if(!token)throw new Error("Sign in to HQ before accessing Studio receipts.");
+    const origin=new URL(this.base).origin;
+    const headers={apikey:this.publishableKey,Authorization:"Bearer "+token,"Accept-Profile":"studio",Prefer:"count=exact"};
+    const get=(path:string)=>this.request(origin+"/rest/v1/"+path,{method:"GET",headers,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
+    const member=await get("hq_receipt_readers?select=user_id&limit=2");
+    if(!member.ok)throw new Error("Studio receipt feed unavailable.");
+    const membership:unknown=await member.json();
+    if(!Array.isArray(membership)||membership.length!==1||!isObject(membership[0])||typeof membership[0]["user_id"]!=="string")throw new Error("Studio receipt reader access denied.");
+    const q=new URLSearchParams({select:"source_id,amount_cents,occurred_at,event_type,order_id",order:"occurred_at.asc,source_id.asc",limit:"501",and:"(occurred_at.gte."+from+"T00:00:00.000Z,occurred_at.lte."+to+"T23:59:59.999Z)"});
+    const res=await get("hq_receipt_feed?"+q.toString());
+    if(!res.ok)throw new Error("Studio receipt feed unavailable.");
+    const raw:unknown=await res.json();
+    const total=res.headers.get("Content-Range")?.split("/").at(-1);
+    if(!Array.isArray(raw)||!total||!/^\d+$/.test(total)||Number(total)!==raw.length||raw.length>500)throw new Error("Incomplete or oversized receipt batch. Narrow the date range.");
+    if(raw.length===0)return [];
+    return parseStudioReceiptExport(JSON.stringify(raw));
   }
   /** Only call after authoritative membership verification. Empty results are not proof of authorization. */
   async loadOptional():Promise<WorkspaceRecord|null> {

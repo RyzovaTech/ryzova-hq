@@ -232,6 +232,13 @@ export const hq = {
     emit();
     return batch.changed;
   },
+  async readStudioReceipts(from:string,to:string){
+    if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace first.");
+    const repo=privateRepository,epoch=generation;
+    const records=await repo.readStudioReceiptFeed(from,to);
+    if(epoch!==generation||privateStatus!=="clean")throw new Error("Private session or workspace changed.");
+    return records;
+  },
   /** Stages a manually reconciled Studio export in private memory. Existing CAS save is authoritative. */
   stageStudioReceipts(raw:string,accountId:string){
     if(!privateMode||!privateRepository||privateStatus!=="clean")throw new Error("Open a clean private HQ workspace before staging Studio receipts.");
