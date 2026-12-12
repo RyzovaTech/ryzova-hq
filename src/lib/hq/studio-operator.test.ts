@@ -11,6 +11,6 @@ describe("Studio command preparation",()=>{
  it("requires independent settlement confirmation and current invoice",()=>{
   const v={invoice_id:id,amount_cents:"12.34",bank_reference:"synthetic"};
   expect(()=>buildStudioCommand("receipt",v,snapshot,id)).toThrow("required");
-  expect(buildStudioCommand("receipt",{...v,reconciled:true},snapshot,id).payload.amount_cents).toBe(1234);
+  expect(buildStudioCommand("receipt",{...v,reconciled:true},snapshot,id).payload["amount_cents"]).toBe(1234);
  });
 });
