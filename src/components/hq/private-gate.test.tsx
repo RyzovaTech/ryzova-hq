@@ -14,8 +14,9 @@ describe("HQ8 private route boundary",()=>{
   expect(screen.queryByText("Daily Sheet")).toBeNull();
  });
  it("shows login rather than dashboard for configured private mode",()=>{
-  render(<PrivateGate config={{url:"https://example.supabase.co",key:"sb_publishable_test"}}/>);
-  expect(screen.getByRole("button",{name:"Sign in"})).toBeInTheDocument();
+  render(<PrivateGate config={{url:"https://example.supabase.co",key:"sb_publishable_test",siteKey:"fixture-site-key"}}/>);
+  expect(screen.getByRole("button",{name:"Sign in"})).toBeDisabled();
+  expect(screen.getByText("Retry security check")).toBeInTheDocument();
   expect(screen.queryByText("Project Center")).toBeNull();
  });
 });
